@@ -51,7 +51,7 @@ local function scan()
     end
   end
   local company = try(function() return DCT.game_state():GetCompanyTokens() end)
-  DCT.log("SNAPSHOT total observed racks=%d company tokens=%s", count, tostring(company))
+  DCT.log("SNAPSHOT total observed racks=%d reported stock tokens=%s", count, tostring(company))
   for mode, row in pairs(totals) do
     DCT.log("SNAPSHOT mode=%s racks=%d effective TPS=%.2f", tostring(mode), row.count, row.tps)
   end
@@ -60,19 +60,37 @@ end
 
 DCT.key("F3", { "CONTROL" }, scan)
 
-local credit_hook
-local credit_calls = 0
-local function trace_credit()
-  if credit_hook then
-    local stopped = pcall(UnregisterHook, credit_hook.path, credit_hook.pre, credit_hook.post)
-    if not stopped then DCT.log("Could not unregister credit trace; restart the game.") return end
-    credit_hook = nil
-    DCT.log("Credit trace stopped; %d calls observed.", credit_calls)
-    return
-  end
-  if not valid(DCT.game_state()) then DCT.log("Load a test save first.") return end
+local active
 
-  local class = try(function() return DCT.game_state():GetClass() end)
+local function balance(state)
+  local value = try(function() return state.CompanyTokens end)
+  if type(value) == "number" then return value end
+  value = try(function() return state:GetCompanyTokens() end)
+  return type(value) == "number" and value or nil
+end
+
+local function object_class(value)
+  return try(function() return value:GetClass():GetFName():ToString() end)
+end
+
+local function finish(sample, reason)
+  if active ~= sample then return end
+  active = nil
+  if sample.path and sample.pre then
+    if not pcall(UnregisterHook, sample.path, sample.pre, sample.post) then
+      DCT.warn("Credit trace could not unregister; callbacks disabled, restart to unload.")
+    end
+  end
+  DCT.log("TRACE end reason=%s calls=%d balance_start=%s balance_end=%s",
+    reason, sample.calls, tostring(sample.start), tostring(sample.last))
+end
+
+local function trace_credit()
+  if active then finish(active, "manual stop") return end
+  local state = DCT.game_state()
+  if not valid(state) then DCT.log("Load a disposable test save first.") return end
+
+  local class = try(function() return state:GetClass() end)
   local path
   while valid(class) do
     local name = try(function() return class:GetFName():ToString() end)
@@ -82,31 +100,63 @@ local function trace_credit()
     end
     class = try(function() return class:GetSuperStruct() end)
   end
-  if not path then DCT.log("No reflected AddTokens found on game-state class chain.") return end
 
-  credit_calls = 0
-  local ok, pre, post = pcall(RegisterHook, path, function(_, ...)
-    credit_calls = credit_calls + 1
-    if credit_calls <= 25 then
-      local args = {}
-      for index = 1, select("#", ...) do
-        local wrapped = select(index, ...)
-        local value = try(function() return wrapped:get() end)
-        local kind = type(value)
-        args[index] = (kind == "number" or kind == "boolean") and tostring(value) or ("<" .. kind .. ">")
+  local sample = { calls = 0, start = balance(state), tick = 0, stack = {} }
+  sample.last = sample.start
+  active = sample
+  if path then
+    local ok, pre, post = pcall(RegisterHook, path, function(context, ...)
+      if active ~= sample then return end
+      sample.calls = sample.calls + 1
+      local current = sample.calls
+      sample.stack[#sample.stack + 1] = current
+      if current <= 10 then
+        local args = {}
+        for index = 1, select("#", ...) do
+          local param = select(index, ...)
+          local value = try(function() return param:get() end)
+          local kind = type(value)
+          args[index] = (kind == "number" or kind == "boolean") and tostring(value)
+            or ("<" .. (object_class(value) or kind) .. ">")
+        end
+        local target = try(function() return context:get() end)
+        DCT.log("CREDIT #%d args=[%s] balance_before=%s",
+          current, table.concat(args, ", "), tostring(balance(target or state)))
       end
-      local balance = try(function() return DCT.game_state():GetCompanyTokens() end)
-      DCT.log("CREDIT #%d args=[%s] balance_before=%s", credit_calls, table.concat(args, ", "), tostring(balance))
+    end, function(context)
+      if active ~= sample then return end
+      local current = table.remove(sample.stack)
+      if current and current <= 10 then
+        local target = try(function() return context:get() end)
+        DCT.log("CREDIT #%d balance_after=%s", current, tostring(balance(target or state)))
+      end
+    end)
+    if ok and type(pre) == "number" then
+      sample.path, sample.pre, sample.post = path, pre, post
+    else
+      DCT.warn("Could not observe AddTokens: %s", tostring(pre))
     end
-  end, function()
-    if credit_calls <= 25 then
-      local balance = try(function() return DCT.game_state():GetCompanyTokens() end)
-      DCT.log("CREDIT #%d balance_after=%s", credit_calls, tostring(balance))
+  end
+
+  DCT.log("TRACE start duration=15s hook=%s balance=%s", sample.path or "unavailable", tostring(sample.start))
+  DCT.every(1000, function()
+    if active ~= sample then return true end
+    if not valid(state) then finish(sample, "world changed") return true end
+    sample.tick = sample.tick + 1
+    sample.last = balance(state)
+    if sample.tick == 1 or sample.tick % 5 == 0 then
+      local producing, total_tps = 0, 0
+      for _, rack in ipairs(DCT.find_all("DCTServerRack")) do
+        local tps = try(function() return rack:GetTokensPerSecond() end)
+        if type(tps) == "number" and tps > 0 then
+          producing, total_tps = producing + 1, total_tps + tps
+        end
+      end
+      DCT.log("TRACE tick=%d balance=%s calls=%d producing=%d effective_tps=%.2f",
+        sample.tick, tostring(sample.last), sample.calls, producing, total_tps)
     end
+    if sample.tick >= 15 then finish(sample, "capture complete") return true end
   end)
-  if not ok then DCT.log("Could not hook %s: %s", path, tostring(pre)) return end
-  credit_hook = {path = path, pre = pre, post = post}
-  DCT.log("Tracing %s. First 25 calls logged. Ctrl+F2 stops the trace.", path)
 end
 
 DCT.key("F2", { "CONTROL" }, trace_credit)

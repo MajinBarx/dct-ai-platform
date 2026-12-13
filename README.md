@@ -1,6 +1,6 @@
-# AI Platform for DataCenter Tycoon
+# AI Platform Control for DataCenter Tycoon
 
-Gameplay mod in development. The only installable build is PlatformProbe, a read-only diagnostic. Ctrl+F2 toggles the credit trace and Ctrl+F3 records a rack/platform snapshot. The prototype and unwired dev-test tools in lab/ are excluded from the probe ZIP.
+Gameplay mod in development. The only installable build is PlatformProbe, a read-only diagnostic. In a disposable save with an active Mining rack, press Ctrl+F2 and let it run unpaused for 15 seconds without spending tokens. Ctrl+F3 records a rack/platform snapshot. The capture records changes to CompanyTokens even when the reflected hook sees nothing. The UE4SS log labels TRACE start/tick/end and CREDIT calls. A company-wide credit without a rack identity does not prove a safe per-rack hook. The prototype and unwired dev-test tools in lab/ are excluded from the probe ZIP.
 
 ## Releases
 

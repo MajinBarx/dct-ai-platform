@@ -1,1 +1,1 @@
-Read-only developer probe for rack and token accounting. It does not implement the AI Platform rack mode or write gameplay state.
+AI Platform Control Diagnostics: read-only rack production and token-credit capture; no new gameplay mode.

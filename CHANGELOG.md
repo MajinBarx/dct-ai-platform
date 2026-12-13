@@ -1,5 +1,10 @@
 # PlatformProbe changelog
 
+## 0.1.2
+
+- Name the developer build AI Platform Control Diagnostics and keep the installed mod ID for upgrades.
+- Capture passive changes to CompanyTokens alongside reflected calls and rack TPS for 15 seconds. No game values are changed.
+
 ## 0.1.1
 
 - Ctrl+F2 toggles a read-only token-credit trace. Ctrl+F3 records reflected platform and rack state.
