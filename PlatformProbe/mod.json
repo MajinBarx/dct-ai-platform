@@ -1,0 +1,9 @@
+{
+  "id": "PlatformProbe",
+  "name": "AI Platform probe (read-only)",
+  "version": "0.1.1",
+  "author": "JCoNet LTD",
+  "description": "Ctrl+F3 inspects rack and platform hooks. Ctrl+F2 toggles the AddTokens trace.",
+  "min_modkit": "0.2.1",
+  "multiplayer": "host_only"
+}
