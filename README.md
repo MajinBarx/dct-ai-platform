@@ -2,7 +2,7 @@
 
 Gameplay mod in development. The only installable build is PlatformProbe, a read-only diagnostic. In a disposable save with an active Mining rack, press Ctrl+F2 and let it run unpaused for 15 seconds without spending tokens. Ctrl+F3 records a rack/platform snapshot. The capture records changes to CompanyTokens even when the reflected hook sees nothing. The UE4SS log labels TRACE start/tick/end and CREDIT calls. A company-wide credit without a rack identity does not prove a safe per-rack hook. The prototype and unwired dev-test tools in lab/ are excluded from the probe ZIP.
 
-Open **Tab → AI platform diagnostics** while in a save. The panel is separate from Agent Ops. Use the button to start/stop a trace; Ctrl+F2 is the fallback. The numbers are company-wide.
+The Company header stays clear by default. The legacy trace panel requires changing the local BUILD_MODE switch in PlatformProbe/main.lua to dev-test. The packer forces release mode.
 
 ## Launcher settings
 

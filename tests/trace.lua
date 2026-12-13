@@ -29,6 +29,13 @@ local function saw(value)
   return false
 end
 dofile("PlatformProbe/main.lua")
+assert(panel==nil,"Release mode must leave the Company header alone")
+local file=assert(io.open("PlatformProbe/main.lua","r"))
+local source=file:read("*a")
+file:close()
+local dev,count=source:gsub('local BUILD_MODE = "release"','local BUILD_MODE = "dev-test"')
+assert(count==1)
+assert((loadstring or load)(dev))()
 assert(panel.render():find("Company token balance: 100",1,true))
 panel.action()
 pre(param(state),param(4),param(0))

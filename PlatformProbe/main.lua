@@ -211,7 +211,11 @@ DCT.on("map_loaded", function()
   if active then finish(active, "world changed") end
   last_capture = nil
 end)
-require("company_panel").start({
-  title="AI platform diagnostics", left=true, top=68, refresh=1200,
-  render=panel_report, action=trace_credit, action_label="Start / stop token trace",
-})
+-- The legacy panel covers Company controls. Only enable it in local test copies.
+local BUILD_MODE = "release"
+if BUILD_MODE == "dev-test" then
+  require("company_panel").start({
+    title="AI platform diagnostics", left=true, top=68, refresh=1200,
+    render=panel_report, action=trace_credit, action_label="Start / stop token trace",
+  })
+end
