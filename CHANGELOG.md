@@ -1,5 +1,9 @@
 # PlatformProbe changelog
 
+## 0.1.3
+
+- Adds launcher controls for the token-trace duration and detailed credit log limit. Still read-only.
+
 ## 0.1.2
 
 - Name the developer build AI Platform Control Diagnostics and keep the installed mod ID for upgrades.

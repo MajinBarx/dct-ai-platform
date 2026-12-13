@@ -1,9 +1,40 @@
 {
   "id": "PlatformProbe",
   "name": "AI Platform Control Diagnostics",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "author": "JCoNet LTD",
-  "description": "Read-only 15-second rack and token-credit capture (Ctrl+F2). No gameplay changes.",
+  "description": "Read-only rack and token-credit capture (Ctrl+F2). No gameplay changes.",
   "min_modkit": "0.2.1",
-  "multiplayer": "host_only"
+  "multiplayer": "host_only",
+  "settings": [
+    {
+      "key": "trace_seconds",
+      "type": "number",
+      "default": 15,
+      "label": {
+        "en": "Token trace duration"
+      },
+      "help": {
+        "en": "How long Ctrl+F2 records passive rack production. Press the key again to stop early."
+      },
+      "min": 5,
+      "max": 60,
+      "step": 5,
+      "unit": "s"
+    },
+    {
+      "key": "detailed_credits",
+      "type": "number",
+      "default": 10,
+      "label": {
+        "en": "Detailed credits to log"
+      },
+      "help": {
+        "en": "Set 0 for balance, rack and count summaries only. Calls are counted even when details are off."
+      },
+      "min": 0,
+      "max": 25,
+      "step": 1
+    }
+  ]
 }

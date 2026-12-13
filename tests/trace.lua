@@ -9,7 +9,12 @@ local function param(value) return {get=function() return value end} end
 function StaticFindObject() return hook_available and class or nil end
 function RegisterHook(_, p, q) pre, post = p, q; return 1, 2 end
 function UnregisterHook(_, a, b) assert(a==1 and b==2); unregisters=unregisters+1 end
+local config = {}
 DCT = {
+  config=function(defaults)
+    for key,value in pairs(config) do defaults[key]=value end
+    return defaults
+  end,
   key=function(key,_,fn) keys[key]=fn end,
   log=function(fmt,...) logs[#logs+1]=fmt:format(...) end,
   warn=function(fmt,...) error(fmt:format(...)) end,
@@ -44,3 +49,23 @@ keys.F2(); keys.F2()
 assert(saw("reason=manual stop"))
 assert(unregisters==2 and timer())
 print("Trace tests passed: credits, balance-only production, timed cleanup and manual stop.")
+
+logs = {}
+config = {trace_seconds=5, detailed_credits=0}
+dofile("PlatformProbe/main.lua")
+keys.F2()
+pre(param(state),param(1),param(0))
+post(param(state))
+for i=1,4 do assert(not timer()) end
+assert(timer())
+assert(saw("duration=5s") and saw("calls=1") and not saw("CREDIT #"))
+
+logs = {}
+config = {trace_seconds=1, detailed_credits="bad"}
+dofile("PlatformProbe/main.lua")
+keys.F2()
+pre(param(state),param(1),param(0))
+post(param(state))
+assert(saw("duration=15s") and saw("CREDIT #1"))
+keys.F2()
+print("AI diagnostics config: custom timer, quiet credits and invalid-value fallback passed.")

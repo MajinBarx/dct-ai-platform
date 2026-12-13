@@ -1,1 +1,3 @@
-AI Platform Control Diagnostics: read-only rack production and token-credit capture; no new gameplay mode.
+Adds launcher controls for the token-trace duration and detailed credit log limit. Still read-only.
+
+In DCT Launcher 0.3.0 or newer, select this mod under **My mods → Settings**. Restart the game after changing settings.

@@ -1,3 +1,13 @@
+local cfg = DCT.config({ trace_seconds = 15, detailed_credits = 10 })
+local function whole(value, min, max, step, fallback)
+  if type(value) ~= "number" or value < min or value > max or (value - min) % step ~= 0 then
+    return fallback
+  end
+  return math.floor(value)
+end
+local trace_seconds = whole(cfg.trace_seconds, 5, 60, 5, 15)
+local detailed_credits = whole(cfg.detailed_credits, 0, 25, 1, 10)
+
 local function try(f)
   local ok, x = pcall(f)
   if ok then return x end
@@ -110,7 +120,7 @@ local function trace_credit()
       sample.calls = sample.calls + 1
       local current = sample.calls
       sample.stack[#sample.stack + 1] = current
-      if current <= 10 then
+      if current <= detailed_credits then
         local args = {}
         for index = 1, select("#", ...) do
           local param = select(index, ...)
@@ -126,7 +136,7 @@ local function trace_credit()
     end, function(context)
       if active ~= sample then return end
       local current = table.remove(sample.stack)
-      if current and current <= 10 then
+      if current and current <= detailed_credits then
         local target = try(function() return context:get() end)
         DCT.log("CREDIT #%d balance_after=%s", current, tostring(balance(target or state)))
       end
@@ -138,7 +148,7 @@ local function trace_credit()
     end
   end
 
-  DCT.log("TRACE start duration=15s hook=%s balance=%s", sample.path or "unavailable", tostring(sample.start))
+  DCT.log("TRACE start duration=%ds hook=%s balance=%s", trace_seconds, sample.path or "unavailable", tostring(sample.start))
   DCT.every(1000, function()
     if active ~= sample then return true end
     if not valid(state) then finish(sample, "world changed") return true end
@@ -155,7 +165,7 @@ local function trace_credit()
       DCT.log("TRACE tick=%d balance=%s calls=%d producing=%d effective_tps=%.2f",
         sample.tick, tostring(sample.last), sample.calls, producing, total_tps)
     end
-    if sample.tick >= 15 then finish(sample, "capture complete") return true end
+    if sample.tick >= trace_seconds then finish(sample, "capture complete") return true end
   end)
 end
 
