@@ -70,7 +70,7 @@ end
 
 DCT.key("F3", { "CONTROL" }, scan)
 
-local active
+local active, last_capture
 
 local function balance(state)
   local value = try(function() return state.CompanyTokens end)
@@ -86,6 +86,8 @@ end
 local function finish(sample, reason)
   if active ~= sample then return end
   active = nil
+  last_capture = sample
+  sample.reason = reason
   if sample.path and sample.pre then
     if not pcall(UnregisterHook, sample.path, sample.pre, sample.post) then
       DCT.warn("Credit trace could not unregister; callbacks disabled, restart to unload.")
@@ -170,3 +172,46 @@ local function trace_credit()
 end
 
 DCT.key("F2", { "CONTROL" }, trace_credit)
+
+local function num(value)
+  return type(value) == "number" and string.format("%.0f", value) or "not exposed"
+end
+local function panel_report()
+  local state = DCT.game_state()
+  if not valid(state) then return "Load a save to see token activity." end
+  local count, producing, tps = 0, 0, 0
+  for _, rack in ipairs(DCT.find_all("DCTServerRack")) do
+    if valid(rack) then
+      count = count + 1
+      local rate = try(function() return rack:GetTokensPerSecond() end)
+      if type(rate) == "number" and rate > 0 then producing, tps = producing + 1, tps + rate end
+    end
+  end
+  local out = {
+    "Company token balance: " .. num(balance(state)),
+    ("Racks producing tokens: %d / %d"):format(producing,count),
+    "Combined observed rack production: " .. num(tps) .. " tok/s",
+    "",
+    "These are company-wide readings, not an AI platform token pool.",
+  }
+  local capture = active or last_capture
+  if capture then
+    out[#out+1] = ""
+    out[#out+1] = active and ("Recording: %ds / %ds"):format(capture.tick,trace_seconds)
+      or "Last recording: " .. capture.reason
+    out[#out+1] = "Reflected credit calls: " .. (capture.path and capture.calls or "hook unavailable")
+    out[#out+1] = "Balance: " .. num(capture.start) .. " to " .. num(capture.last)
+  else
+    out[#out+1] = "Start a trace to compare the balance with observed credit calls."
+  end
+  return table.concat(out,"\n")
+end
+
+DCT.on("map_loaded", function()
+  if active then finish(active, "world changed") end
+  last_capture = nil
+end)
+require("company_panel").start({
+  title="AI platform diagnostics", left=true, top=68, refresh=1200,
+  render=panel_report, action=trace_credit, action_label="Start / stop token trace",
+})

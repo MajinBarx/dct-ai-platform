@@ -1,3 +1,7 @@
+## 0.1.4
+
+The panel shows balance, observed rack production and the most recent trace. It does not route racks, change models or create a separate token pool.
+
 # PlatformProbe changelog
 
 ## 0.1.3

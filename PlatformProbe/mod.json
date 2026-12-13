@@ -1,7 +1,7 @@
 {
   "id": "PlatformProbe",
   "name": "AI Platform Control Diagnostics",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "author": "JCoNet LTD",
   "description": "Read-only rack and token-credit capture (Ctrl+F2). No gameplay changes.",
   "min_modkit": "0.2.1",

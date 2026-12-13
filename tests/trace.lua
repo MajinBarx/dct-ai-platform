@@ -4,17 +4,19 @@ local hook_available = true
 local class = {IsValid=function() return true end}
 function class:GetFName() return {ToString=function() return "DCTGameState" end} end
 local state = {CompanyTokens=100, IsValid=function() return true end, GetClass=function() return class end}
-local rack = {GetTokensPerSecond=function() return 2 end}
+local rack = {IsValid=function() return true end,GetTokensPerSecond=function() return 2 end}
 local function param(value) return {get=function() return value end} end
 function StaticFindObject() return hook_available and class or nil end
 function RegisterHook(_, p, q) pre, post = p, q; return 1, 2 end
 function UnregisterHook(_, a, b) assert(a==1 and b==2); unregisters=unregisters+1 end
-local config = {}
+local config, panel = {}, nil
+package.loaded.company_panel = { start = function(options) panel = options end }
 DCT = {
   config=function(defaults)
     for key,value in pairs(config) do defaults[key]=value end
     return defaults
   end,
+  on=function() end,
   key=function(key,_,fn) keys[key]=fn end,
   log=function(fmt,...) logs[#logs+1]=fmt:format(...) end,
   warn=function(fmt,...) error(fmt:format(...)) end,
@@ -27,7 +29,8 @@ local function saw(value)
   return false
 end
 dofile("PlatformProbe/main.lua")
-keys.F2()
+assert(panel.render():find("Company token balance: 100",1,true))
+panel.action()
 pre(param(state),param(4),param(0))
 state.CompanyTokens=104
 post(param(state))
@@ -37,6 +40,7 @@ assert(saw("args=[4, 0] balance_before=100"))
 assert(saw("CREDIT #1 balance_after=104"))
 assert(saw("TRACE end reason=capture complete calls=1 balance_start=100 balance_end=104"))
 assert(unregisters==1)
+assert(panel.render():find("Balance: 100 to 104",1,true))
 hook_available=false
 keys.F2()
 state.CompanyTokens=112

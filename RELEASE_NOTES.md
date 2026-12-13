@@ -1,5 +1,3 @@
-Trace rack token production and company credits without changing gameplay.
+See live company token activity and run a read-only credit trace from the Tab company menu.
 
-Adds launcher controls for the token-trace duration and detailed credit log limit. Still read-only.
-
-In DCT Launcher 0.3.0 or newer, select this mod under **My mods → Settings**. Restart the game after changing settings.
+The panel shows balance, observed rack production and the most recent trace. It does not route racks, change models or create a separate token pool.
