@@ -71,6 +71,15 @@ end
 DCT.key("F3", { "CONTROL" }, scan)
 
 local active, last_capture
+local inventory, inventoryAt, world
+local function racks()
+  if not inventory or os.time()-inventoryAt>=15 then
+    inventory=DCT.find_all("DCTServerRack")
+    inventoryAt=os.time()
+  end
+  return inventory
+end
+if DCT.on_spawn then DCT.on_spawn("DCTServerRack",function() inventory=nil end) end
 
 local function balance(state)
   local value = try(function() return state.CompanyTokens end)
@@ -158,7 +167,7 @@ local function trace_credit()
     sample.last = balance(state)
     if sample.tick == 1 or sample.tick % 5 == 0 then
       local producing, total_tps = 0, 0
-      for _, rack in ipairs(DCT.find_all("DCTServerRack")) do
+      for _, rack in ipairs(racks()) do
         local tps = try(function() return rack:GetTokensPerSecond() end)
         if type(tps) == "number" and tps > 0 then
           producing, total_tps = producing + 1, total_tps + tps
@@ -176,46 +185,53 @@ DCT.key("F2", { "CONTROL" }, trace_credit)
 local function num(value)
   return type(value) == "number" and string.format("%.0f", value) or "not exposed"
 end
-local function panel_report()
-  local state = DCT.game_state()
-  if not valid(state) then return "Load a save to see token activity." end
-  local count, producing, tps = 0, 0, 0
-  for _, rack in ipairs(DCT.find_all("DCTServerRack")) do
+local function panel_report(pause)
+  if not valid(world) then world=DCT.game_state() end
+  local rows={}
+  local function row(style,...)
+    rows[#rows+1]={style=style,cells={...}}
+  end
+  if not valid(world) then
+    row("detail","Load a save to see token activity.")
+    return {supply=rows}
+  end
+  local platform=try(function() return world.Platform.State end)
+  row("section","AI Platform diagnostics")
+  row("heading","Active model","Users","Demand","Served / s","Capacity")
+  local model=try(function() return platform.ModelName:ToString() end)
+  row("stage",model and model~="" and model or "not exposed",
+    num(try(function() return platform.Users end)),num(try(function() return platform.Demand end)),
+    num(try(function() return platform.ServedPerSecond end)),num(try(function() return platform.Capacity end)))
+  if pause then pause() end
+  local count,producing,tps=0,0,0
+  for i,rack in ipairs(racks()) do
+    if pause and i%12==0 then pause() end
     if valid(rack) then
-      count = count + 1
-      local rate = try(function() return rack:GetTokensPerSecond() end)
-      if type(rate) == "number" and rate > 0 then producing, tps = producing + 1, tps + rate end
+      count=count+1
+      local rate=try(function() return rack:GetTokensPerSecond() end)
+      if type(rate)=="number" and rate>0 then producing,tps=producing+1,tps+rate end
     end
   end
-  local out = {
-    "Company token balance: " .. num(balance(state)),
-    ("Racks producing tokens: %d / %d"):format(producing,count),
-    "Combined observed rack production: " .. num(tps) .. " tok/s",
-    "",
-    "These are company-wide readings, not an AI platform token pool.",
-  }
-  local capture = active or last_capture
+  row("section","Company production")
+  row("heading","Token balance","Racks","Producing","Tokens / s","")
+  row("stage",num(balance(world)),tostring(count),tostring(producing),num(tps),"")
+  local capture=active or last_capture
   if capture then
-    out[#out+1] = ""
-    out[#out+1] = active and ("Recording: %ds / %ds"):format(capture.tick,trace_seconds)
-      or "Last recording: " .. capture.reason
-    out[#out+1] = "Reflected credit calls: " .. (capture.path and capture.calls or "hook unavailable")
-    out[#out+1] = "Balance: " .. num(capture.start) .. " to " .. num(capture.last)
+    row("section",active and ("Recording %ds / %ds"):format(capture.tick,trace_seconds)
+      or "Last recording  /  "..capture.reason)
+    row("heading","Credit hook","Calls","Start","End","")
+    row("stage",capture.path and "Available" or "Unavailable",num(capture.calls),num(capture.start),num(capture.last),"")
   else
-    out[#out+1] = "Start a trace to compare the balance with observed credit calls."
+    row("detail","Start a credit trace with Ctrl+F2 or the trace button.")
   end
-  return table.concat(out,"\n")
+  return {supply=rows}
 end
 
-DCT.on("map_loaded", function()
-  if active then finish(active, "world changed") end
-  last_capture = nil
+DCT.on("map_loaded",function()
+  if active then finish(active,"world changed") end
+  last_capture,inventory,world=nil,nil,nil
 end)
--- The legacy panel covers Company controls. Only enable it in local test copies.
-local BUILD_MODE = "release"
-if BUILD_MODE == "dev-test" then
-  require("company_panel").start({
-    title="AI platform diagnostics", left=true, top=68, refresh=1200,
-    render=panel_report, action=trace_credit, action_label="Start / stop token trace",
-  })
-end
+require("company_panel").start({
+  order=2,title="AI Platform",first="Diagnostics",second="Start / stop trace",
+  refresh=1500,render=panel_report,action=trace_credit,
+})
