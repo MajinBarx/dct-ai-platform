@@ -56,6 +56,7 @@ local hud=object("HUD")
 hud.CompanyMenuWidget=menu
 local pc=object("LocalController")
 pc.MyHUD=hud
+function pc:IsLocalController() return true end
 local renders, mounts, click, reset=0,0
 package.loaded.UEHelpers={GetPlayerController=function() return pc end}
 local events={}

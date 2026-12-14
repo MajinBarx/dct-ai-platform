@@ -16,11 +16,19 @@ The goal is to make AI Platform an independent fourth workload alongside Mining,
 - Keep the game's normal customer demand growth, even past that ceiling. Show demand, available capacity and actual serving separately. When demand exceeds capacity, show the shortfall and prompt the player to assign more racks. Do not clamp displayed demand to capacity, or quietly borrow capacity from unassigned racks.
 - Use only as much assigned capacity as current demand needs. Unneeded racks stay assigned but idle and generate no tokens. At zero demand all assigned racks idle; as demand rises, available racks resume work. Apply the configured token split only to actual eligible production, never to idle or theoretical capacity. Unused capacity is not a token surplus to waste, bank or credit to the company.
 
-State in the 0.3.2 experimental build: only assigned, running racks set the capacity, and nothing is borrowed from other racks or from the company. Unused output is neither stored nor credited. Still open: spare racks keep running instead of idling, the game limits its users to the capacity, and the page does not show a shortfall. There is no token split any more, because a rack works either for the company or for the platform.
+State in the 0.3.3 experimental build: only assigned, running racks set the capacity, and nothing is borrowed from other racks or from the company. Unused output is neither stored nor credited. Still open: spare racks keep running instead of idling, the game limits its users to the capacity, and the page does not show a shortfall. There is no token split any more, because a rack works either for the company or for the platform.
 
 ## Token rules
 
 A rack works either for the company or for the platform. All tokens of AI Platform racks go to the platform and none go directly to the company. All other racks work for the company as before. With five racks and two of them on AI Platform, three still supply the company. Unassigned production, bonuses and refunds should be unaffected. The platform uses only what its racks produce right now. There is no reserve: unused output is lost, and without platform racks the platform gets nothing. `platform.dll` keeps at most one second of output between two ticks, because the game pays in whole tokens. The platform's capacity follows the racks as well: on every production tick `platform.dll` sets it to their output, because the game's own limit counts only Projects racks. While routing is active, the stock slider is hidden and only its value stays.
+
+## Co-op
+
+The host runs the game, and mods on two PCs share nothing by themselves. The mod only uses what the game sends to guests anyway: the rack's mode and output, the list of models, and the platform's state with its capacity and the name of the model in use. So it needs no messages of its own.
+
+- The code changes are active on every PC (`"multiplayer": "any"`). Guests need them for the menus. Counting, paying and capacity sit in functions that only run on the host.
+- A guest's page asks with the game's own `ServerSetRackMode`. The host checks it like its own request. A refusal only shows the game's message. Requests go out five at a time, because the game closes a connection with too many reliable requests waiting.
+- Only the host writes `_PlatformProbe_models.txt`. A guest reads the model's name from the platform's state and tells its own `platform.dll`, so that the game's screens show the same model.
 
 ## Models, saves and the Systems page
 

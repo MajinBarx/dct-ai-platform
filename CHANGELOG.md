@@ -1,5 +1,13 @@
 # AI Platform Control changelog
 
+## 0.3.3
+
+- First co-op version. Not tested with two players yet. Every player needs the mod, the same version and the approval for code changes.
+- Guests see AI Platform in the rack menu, the group list and Company > Systems, and can assign and release racks. The host makes the change.
+- The host picks the model. Guests see which one it is.
+- Fixed: the host's page could take the controller of another player.
+- `platform.dll` and the code changes are the same as in 0.3.2.
+
 ## 0.3.2
 
 - Requires DCT ModKit 0.5.4 or newer. Enabled DLLs load automatically; code patches still require approval.

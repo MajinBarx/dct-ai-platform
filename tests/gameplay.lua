@@ -66,8 +66,10 @@ DCT.hook=function(name,fn) hooks[name]=fn end
 DCT.key=function(_,fn) clicks[#clicks+1]=fn end
 local expected="Clear active"
 DCT.warn=function(fmt,err) if not (fmt..tostring(err)):find(expected) then error(err) end end
-local enabled,choice=true,{saved=-1}
-package.loaded.bridge={active=function() return enabled end,output=function() return 200 end,
+local enabled,choice,isHost=true,{saved=-1},true
+package.loaded.bridge={active=function() return enabled end,host=function() return isHost end,
+  output=function() assert(isHost,"only the host counts the output"); return 200 end,
+  followModel=function(id) assert(not isHost); choice.followed=id; choice.follows=(choice.follows or 0)+1 end,
   restoreModel=function(key) choice.key=key; choice.restored=(choice.restored or 0)+1; return choice.saved end,
   setModel=function(key,id) assert(key==choice.key); choice.saved=id end}
 dofile(dir.."/main.lua")
@@ -177,6 +179,62 @@ rented[racks[1]],expected=true,"refused AI Platform"
 pcall(selectRow,"Node1")
 assert(platform()=="" and racks[1].RackMode==0)
 rented,expected={},"Clear active"
+-- A guest: the requests go to the host, and the game sends the answer back later.
+do
+  local now,realTime=5000,os.time
+  os.time=function() return now end
+  local inbox,stock={},pc.ServerSetRackMode
+  local function answer() for _,m in ipairs(inbox) do switch(m[1],m[2]) end; inbox={} end
+  function pc:ServerSetRackMode(r,mode) inbox[#inbox+1]={r,mode} end
+  -- A controller of another player must never be used.
+  local other=object("OtherController")
+  function other:IsLocalController() return false end
+  local helpers,player=package.loaded.UEHelpers.GetPlayerController,DCT.player
+  package.loaded.UEHelpers.GetPlayerController=function() return other end
+  DCT.player=function() return pc end
+  isHost,qualities=false,{9,2,3,3}
+  local saves=choice.saved
+  state.Platform.State.ModelName=FString("Model1")
+  world=object("World"); events.game_ready(state); timers[3]()
+  assert(choice.followed==1 and choice.follows==1 and choice.saved==saves)
+  timers[3](); assert(choice.follows==1)
+  for i=1,6 do tick() end
+  has("From racks|0.0|tok/s",tiles[1])
+  has("Model1|x2.00  host's choice",tiles[4])
+  press(side(3)); press(side(4)); assert(choice.saved==saves,"the host picks the model")
+  selectRow("Node1")
+  assert(platform()=="" and #inbox==0)
+  has("Waiting for the host: 1 racks",cards[1])
+  selectRow("Node3")
+  has("Waiting for the host: 2 racks",cards[1])
+  timers[4](); assert(#inbox==2 and inbox[1][1]==racks[1] and inbox[1][2]==3)
+  answer(); for i=1,4 do tick() end
+  assert(platform()=="13" and not content():find("Waiting",1,true))
+  has("From racks|200.0|tok/s",tiles[1])
+  press(button(page,"Release all")); timers[4](); answer(); for i=1,4 do tick() end
+  assert(platform()=="")
+  -- The host refuses or has no such mod.
+  selectRow("Node1"); timers[4](); inbox={}
+  now=now+7; for i=1,4 do tick() end
+  has("The host did not switch 1 racks",cards[1])
+  now=now+7; for i=1,4 do tick() end
+  assert(platform()=="" and not content():find("did not switch",1,true))
+  -- Large requests are spread out, and a new map drops what is left.
+  local modes=dofile(dir.."/modes.lua")(dofile(dir.."/assign.lua"),function() return true end,function() return pc end,function() return false end)
+  local many={}
+  for i=1,12 do many[i]={PendingRackMode=0,GetAddress=function() return i end} end
+  assert(modes.assign(many)==12); modes.tick(); assert(#inbox==5); modes.tick(); assert(#inbox==10)
+  assert(modes.release({many[12]})==0)
+  modes.clear(); modes.tick(); assert(#inbox==10 and not modes.status())
+  -- The host picks the best model again.
+  state.Platform.State.ModelName=FString("Model2"); now=now+6; timers[3]()
+  assert(choice.followed==-1)
+  isHost,qualities=true,{9}
+  os.time,pc.ServerSetRackMode,DCT.player=realTime,stock,player
+  package.loaded.UEHelpers.GetPlayerController=helpers
+  world=object("World"); events.game_ready(state); timers[3]()
+  for i=1,6 do tick() end
+end
 -- Many racks: ten at a time, and no new widgets once the pages were seen.
 for i=4,23 do
   local r=setmetatable({CustomRackName=FString("Node"..i),bAssignmentPinned=false,GetAddress=function() return i end},{__index=racks[3]})

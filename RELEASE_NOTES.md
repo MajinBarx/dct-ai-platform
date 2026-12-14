@@ -1,7 +1,8 @@
-AI Platform Control 0.3.2 requires DCT ModKit 0.5.4 or newer. Gameplay is unchanged.
+AI Platform Control 0.3.3 adds co-op for the host and guests. It has only been checked with simulated players, not with two PCs.
 
-Experimental build for DataCenter Tycoon 27358307. Use a disposable solo save. Needs DCT ModKit 0.5.4 or newer.
+Experimental build for DataCenter Tycoon 27358307. Use a disposable save. Needs DCT ModKit 0.5.4 or newer.
 
+- Co-op: every player needs this version, ModKit 0.5.4 and the approval for code changes. Guests can assign and release racks, the host picks the model.
 - Racks switch between Projects, Mining, Cloud and AI Platform. A running project is finished first.
 - All tokens of an AI Platform rack go to the platform, none go directly to the company. The percentage setting is gone.
 - Cloud contracts leave AI Platform racks alone.
@@ -14,4 +15,4 @@ Experimental build for DataCenter Tycoon 27358307. Use a disposable solo save. N
 - "Release all" in Company > Systems > AI Platform, for use before you remove the mod.
 - Approve code changes in the launcher. ModKit loads the bundled DLL automatically when the mod is enabled; no separate DLL approval is needed. Only enable mods you trust.
 
-The contributor reported solo testing across fork development builds: switching racks, the full output of one and two racks going to the platform, the mode after a reload and after a restart, a Cloud contract next to AI Platform racks, and a platform whose capacity follows two racks and gains paying customers, and a chosen model that is kept after a restart. Not yet verified in a running game: AI Platform in the game's own selectors, how much the model changes revenue, demand above the output of the racks, large saves, and multiplayer.
+The contributor reported solo testing across fork development builds: switching racks, the full output of one and two racks going to the platform, the mode after a reload and after a restart, a Cloud contract next to AI Platform racks, and a platform whose capacity follows two racks and gains paying customers, and a chosen model that is kept after a restart. Not yet verified in a running game: AI Platform in the game's own selectors, how much the model changes revenue, demand above the output of the racks, large saves, and co-op with two players.

@@ -26,8 +26,9 @@ Planned: only online, assigned racks set AI Platform’s serving capacity. Norma
 | Per-rack routing and separate platform spending | Implemented in a build-specific DLL; automated tests passed. Real token flow, stock serving and revenue still need verification |
 | Demand beyond the racks, idle spare racks | Open. Unused output is never credited or stored, but the racks keep running, and the game still keeps no more users than the capacity allows |
 | Save and reload | The game saves the mode with each rack. The mod only saves the chosen model, in `DCTMods/_PlatformProbe_models.txt` |
-| Multiplayer and catalogue listing | The manifest is host-only. Multiplayer behaviour and approval for this gameplay build are not verified |
+| Co-op | Built in 0.3.3 for the host and guests, with simulated tests. Not tested with two players yet. [What each player can do](docs/player-guide.md#co-op) |
+| Catalogue listing | Approval for this gameplay build is not verified |
 
-The 0.3.2 Windows ZIP requires [DCT ModKit 0.5.4](https://github.com/MajinBarx/DCTModKit/releases/tag/v0.5.4) or newer. It replaces the older read-only AI Token Diagnostics build under the same `PlatformProbe` ID. [How the two builds differ](docs/player-guide.md#older-diagnostics-builds)
+The 0.3.3 Windows ZIP requires [DCT ModKit 0.5.4](https://github.com/MajinBarx/DCTModKit/releases/tag/v0.5.4) or newer. It replaces the older read-only AI Token Diagnostics build under the same `PlatformProbe` ID. [How the two builds differ](docs/player-guide.md#older-diagnostics-builds)
 
 Both projects are experimental. A published ZIP and passing automated tests do not mean that the gameplay, performance or multiplayer checks have passed. GitHub releases are separate from DCT Launcher catalogue approval.

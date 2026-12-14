@@ -8,9 +8,11 @@ end
 local function valid(o) return o and try(function() return o:IsValid() end)==true end
 local helpers=try(function() return require("UEHelpers") end)
 local function player()
+  local function own(pc) return valid(pc) and pc:IsLocalController() end
+  -- The host of a co-op session has a controller for every player.
   local pc=helpers and try(helpers.GetPlayerController)
-  if not valid(pc) then pc=DCT.player() end
-  if valid(pc) and pc:IsLocalController() then return pc end
+  if not own(pc) then pc=DCT.player() end
+  if own(pc) then return pc end
 end
 local function hud()
   local pc=player()
@@ -28,6 +30,7 @@ local page={mount=cards,order=2,title="AI Platform",first="Racks",second="Groups
 local function reset()
   gs,world,inventory,expires=nil,nil,nil,nil
   notice=nil
+  if modes then modes.clear() end
   version=version+1
 end
 DCT.on("map_loaded",reset)
@@ -69,7 +72,7 @@ local function members(group)
 end
 local function run(fn)
   local ok,result=pcall(function()
-    assert(bridge.active() and current(gs),"Load a host save with code changes enabled.")
+    assert(bridge.active() and current(gs),"Load a save with code changes enabled.")
     return fn()
   end)
   if not ok then
@@ -80,6 +83,10 @@ local function run(fn)
   page.refresh=25
   return ok,notice
 end
+local function report(verb,n)
+  -- A guest can only ask. modes.status() then tells what became of it.
+  return bridge.host() and verb.." "..n.." racks" or modes.status()
+end
 local function toggle(list)
   assert(#list>0,"No racks in this group")
   local release=false
@@ -87,18 +94,33 @@ local function toggle(list)
     assert(current(r),"Rack no longer available")
     if assign.assigned(r) then release=true end
   end
-  if release then return "Released "..modes.release(list).." racks" end
+  if release then return report("Released",modes.release(list)) end
   for _,r in ipairs(list) do
     assert(assign.eligible(r),"Clear active projects, Mining or Cloud and wait for mode changes first.")
   end
   local n=modes.assign(list)
   assert(n>0,"The game refused AI Platform.")
-  return "Assigned "..n.." racks"
+  return report("Assigned",n)
 end
 local function val(n) return type(n)=="number" and ("%.1f"):format(n) or "Unavailable" end
 -- The platform runs on the best own model (the starter model has tier 0) until the player
 -- picks another one. The game's active model only matters for new projects.
 local chosen,restored=-1,nil
+-- A guest gets the name of the model in use from the game. Its own game screens pick a model
+-- themselves, so platform.dll has to know it there as well.
+local followed
+local function follow(list)
+  local platform=gs.Platform
+  local name=valid(platform) and try(function() return platform.State.ModelName:ToString() end)
+  if list.best and name and name~="" and name~=list.best.name then
+    for _,item in ipairs(list) do if item.name==name then list.current=item; break end end
+  end
+  local id=list.current and list.current~=list.best and list.current.id or -1
+  if followed~=version..":"..id and bridge.active() then
+    bridge.followModel(id)
+    followed=version..":"..id
+  end
+end
 local function models()
   local lab,list=gs.ModelLab,{}
   if not valid(lab) then return list end
@@ -113,11 +135,12 @@ local function models()
       list.key=("%d %s %.6f"):format(item.id,tostring(m.TrainingTokens),m.Luck)
     end
   end)
+  list.current=list.best
+  if not bridge.host() then follow(list); return list end
   if list.key and restored~=version and bridge.active() then
     chosen=bridge.restoreModel(list.key)
     restored=version
   end
-  list.current=list.best
   for _,item in ipairs(list) do if list.best and restored==version and item.id==chosen then list.current=item end end
   return list
 end
@@ -152,27 +175,29 @@ local function snapshot(data,selected)
   local list=models()
   local active=list.current
   local model=active and active.name
-  local output=bridge.output()
+  -- A guest adds up the racks itself, only the host runs the production.
+  local host=bridge.host()
+  local output=host and bridge.output() or selected.output or 0
   local platform=gs.Platform
   local state=valid(platform) and platform.State
   local used=state and state.ServedPerSecond
   if type(used)~="number" then used=nil end
-  local info=notice or (state and state.bFounded and "Select an idle rack or group to route its output." or "Found your platform in the game to start serving.")
+  local info=notice or modes.status() or (state and state.bFounded and "Select an idle rack or group to route its output." or "Found your platform in the game to start serving.")
   notice=nil
   view.note=info
   view.tiles={output={value=val(output),unit="tok/s"},
     used={value=val(used),unit=used and "tok/s",part=used and output>0 and used/output or 0},
     unused={value=used and val(math.max(0,output-used)) or "-",unit=used and "tok/s"},
     model={value=model or "None",unit=active and ("x%.2f  "):format(active.quality)..
-      (active==list.best and "best model" or active.own and "your choice" or "starter model") or "train one in the Model Lab"}}
+      (active==list.best and "best model" or not active.own and "starter model" or host and "your choice" or "host's choice") or "train one in the Model Lab"}}
   for i,item in ipairs(list) do
-    if item==active then
+    if host and item==active then
       local function step(other) return other and function() run(function() return pick(other.id) end) end end
       view.tiles.model.previous,view.tiles.model.next=step(list[i-1]),step(list[i+1])
     end
   end
   if selected.assigned then
-    view.release=function() run(function() return "Released "..modes.release(members()).." racks" end) end
+    view.release=function() run(function() return report("Released",modes.release(members())) end) end
   end
   local function controls(rows)
     row(rows,"heading",nil,"Production","From racks","Used","Unused","")
@@ -180,11 +205,11 @@ local function snapshot(data,selected)
       val(output).." tok/s",val(used)..(used and " tok/s" or ""),
       used and val(math.max(0,output-used)).." tok/s" or "","")
     row(rows,"detail",nil,info)
-    row(rows,"section",nil,"Model    "..(model or "None"),"","","",model and (active==list.best and "Best model" or "Your choice") or "")
+    row(rows,"section",nil,"Model    "..(model or "None"),"","","",model and (active==list.best and "Best model" or host and "Your choice" or "Host's choice") or "")
     if not model then row(rows,"detail",nil,"Train your own model in the Model Lab first.") end
     if selected.assigned then
       row(rows,"stage",function()
-        return "Released "..modes.release(members()).." racks"
+        return report("Released",modes.release(members()))
       end,"Release all racks","","","","Release")
     end
   end
@@ -253,6 +278,7 @@ local function render()
           selected.assigned=true
           mode=r.RackMode==assign.MODE and "Platform" or "Project first"
           if rate>0 then selected.count=selected.count+1 else mode="Paused" end
+          if r.RackMode==assign.MODE then selected.output=(selected.output or 0)+math.max(0,rate) end
         end
         data[#data+1]={r=r,assigned=assigned,free=free,mode=mode,group=r.RackGroup,name=name,
           rate=val(rate),available=rate>0 or assigned}
@@ -268,9 +294,18 @@ end
 page.render=render
 page.generation=function() return version end
 panel.start(page)
-modes=require("modes")(assign,current,player)
+modes=require("modes")(assign,current,player,bridge.host)
 require("platform_page")(hud,bridge)
 -- After a load the choice has to apply without opening the page.
+-- A guest follows the host's choice, which can change at any time.
+local nextFollow=0
 DCT.every(1000,function()
-  if restored~=version and current(gs) and bridge.active() then try(models) end
+  if not current(gs) or not bridge.active() then return end
+  if bridge.host() then
+    if restored~=version then try(models) end
+  elseif os.time()>=nextFollow or os.time()<nextFollow-5 then
+    nextFollow=os.time()+5
+    try(models)
+  end
 end)
+DCT.every(200,function() modes.tick() end)

@@ -69,11 +69,12 @@ local function bind()
   for i,bytes in ipairs(prepared) do target.items[i].replace=bytes end
   group=target
   DCT.log("platform.dll bound for build 27358307")
-  M.message="Waiting for the host to load a save"
+  M.message="Waiting for a save to load"
   -- ModKit applies patches at the first map load it sees. A save opened right after the
   -- start is read before that, and its platform racks would turn into Projects racks.
   -- Safe here since ModKit 0.5.2, which starts no timers before all mods are loaded.
-  -- Later syncs keep these patches, or undo them for guests.
+  -- Guests need them too: their menus, and the check before they ask the host. The parts
+  -- that count and pay tokens only run on the host, like the game's own production.
   patches.sync(function(id) return id==DCT.mod.id end)
 end
 DCT.on("mods_loaded",function()
@@ -99,7 +100,6 @@ function M.active()
     confirmed,state=nil,nil
     return false
   end
-  if not DCT.has_authority() then return false end
   local now=os.time()
   if not state or now-state.at>=KEEP or now<state.at then
     local ok,answer=pcall(call,"ai_state")
@@ -117,7 +117,10 @@ function M.active()
   return true
 end
 
--- Tokens per second that all platform racks supply right now.
+-- Single player or the host of a co-op session. Only the host produces, pays and decides.
+function M.host() return DCT.has_authority() end
+
+-- Tokens per second that all platform racks supply right now. Only the host counts them.
 function M.output()
   assert(M.active(),M.message)
   return state.output
@@ -137,8 +140,11 @@ function M.restoreModel(key)
   call("ai_model",tostring(id))
   return id
 end
+-- A guest shows the model of the host and stores nothing.
+function M.followModel(id) call("ai_model",tostring(id)) end
 function M.setModel(key,id)
   assert(M.active(),M.message)
+  assert(M.host(),"Only the host picks the model.")
   call("ai_model",tostring(id))
   local list,lines=choices(),{}
   list[key]=id>=0 and id or nil
