@@ -60,7 +60,6 @@ The remaining changes cover the rack selector, platform capacity and serving mod
 | `0x53389FA` | The rack's mode selector gets a fourth option |
 | `0x531C470` | Choosing an option accepts 3 |
 | `0x532A4A5` | Without output from Projects racks the game greys out the capacity with "No rack online". It no longer does |
-
 | Model selection | The last change lets the platform use a player-selected model. See [the design notes](design.md) |
 
 The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All sixteen belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes.
