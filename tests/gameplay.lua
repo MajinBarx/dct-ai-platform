@@ -251,9 +251,17 @@ assert(platform()=="3")
 local overview=object("Platform")
 overview.PlatformCard=object("Card")
 overview.CapacitySection=object("Section")
+overview.CapacitySlider=object("Slider")
 stack:add(overview.CapacitySection)
 ops.Pages.active=overview
 timers[2]()
+assert(overview.CapacitySlider.visibility==1 and overview.CapacitySection.visibility~=1)
+enabled=false
+timers[2]()
+assert(overview.CapacitySlider.visibility~=1,"without routing the stock slider is back")
+enabled=true
+timers[2]()
+assert(overview.CapacitySlider.visibility==1)
 press(stack.children[4].children[1])
 assert(lab.ActiveModelId==1)
 press(stack.children[4].children[2])

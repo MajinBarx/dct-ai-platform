@@ -38,6 +38,17 @@ using ListRacks = void* (*)(char* projects, void* list);
 static ListRacks listRacks;
 static bool producing;
 
+// The game lets the player set how many tokens per second the platform may use, and
+// keeps no more users than that. Its limit counts Projects racks only. Platform racks
+// decide this now, so the setting always follows their output.
+static void setCapacity(const char* projects) {
+    auto state = readField<const char*>(projects, 0xa8);
+    auto platform = state ? readField<char*>(state, 0x3c8) : nullptr;
+    if (!platform || !platform[0xd0]) return;  // not founded yet
+    auto capacity = float(output);
+    memcpy(platform+0xe8,&capacity,sizeof capacity);
+}
+
 extern "C" void* collect(char* projects, void* list, float seconds, int paused) {
     if (paused || !(seconds > 0) || !std::isfinite(seconds)) return listRacks(projects, list);
     output = 0;
@@ -48,6 +59,7 @@ extern "C" void* collect(char* projects, void* list, float seconds, int paused) 
     // of slack, short ticks and slow racks would be rounded down to nothing.
     double most = output > 0 ? std::max(1.0, output * std::max(1.0f, seconds)) : 0;
     available = std::min(available + output * seconds, most);
+    setCapacity(projects);
     return result;
 }
 
@@ -75,7 +87,7 @@ extern "C" void* testCollect(char*,void*,float,int,char*);
 extern "C" bool testProjects(const char*);
 extern "C" bool testCloud(const char*);
 extern "C" int64_t testPlatform(int64_t);
-static char rack[0x710], projects[0x200], frame[0x100];
+static char rack[0x710], projects[0x200], frame[0x100], state[0x400], platform[0x100];
 static int list, listed;
 static void* fakeList(char* p, void* l) {
     assert(p==projects && l==&list);
@@ -88,7 +100,11 @@ static void tick(float seconds, int paused=0) {
     assert(readField<int>(frame,0x9c)==0x80 && readField<int>(frame,0xa0)==-1 && !producing);
 }
 static double company() { return readField<double>(projects,0x168); }
-static void clear() { output=available=0; listed=0; memset(projects,0,sizeof projects); }
+static void clear() { output=available=0; listed=0; memset(projects,0,sizeof projects);
+    const char *s=state, *p=platform;
+    memcpy(projects+0xa8,&s,sizeof s); memcpy(state+0x3c8,&p,sizeof p);
+}
+static float capacity() { return readField<float>(platform,0xe8); }
 int main() {
     RackCheck table[0x100]{};
     const RackCheck* vtable = table;
@@ -100,6 +116,15 @@ int main() {
     auto rate=[](float n) { memcpy(rack+0x554,&n,sizeof n); };
     rate(100);
     clear();
+    // The capacity follows the racks once the platform is founded.
+    tick(1); assert(capacity()==0);
+    platform[0xd0]=1; tick(1); assert(capacity()==100);
+    rate(60); tick(1,1); assert(capacity()==100);       // not while paused
+    tick(1); assert(capacity()==60);
+    rack[0x4b0]=0; tick(1); rack[0x4b0]=1; assert(capacity()==0);
+    memset(state,0,sizeof state); tick(1);              // no platform, no game state
+    memset(projects,0,sizeof projects); tick(1); assert(capacity()==0);
+    rate(100); clear();
     auto near=[](double a,double b) { return std::abs(a-b)<1e-9; };
     // Enough output: every request is paid in the same tick.
     for(int i=0;i<80;++i) { tick(0.125f); assert(testPlatform(12)==12); }

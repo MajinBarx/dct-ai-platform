@@ -1,5 +1,10 @@
 # AI Platform Control changelog
 
+## 0.7.0
+
+- The platform's capacity now always equals the output of its racks, and the game's capacity slider is hidden. Its limit counted only Projects racks, so a platform could be stuck at 0 and lose all its users.
+- New platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
+
 ## 0.6.0
 
 - The platform has no reserve any more. It uses what its racks produce right now, and unused output is lost. Tokens saved up with older versions are not used.

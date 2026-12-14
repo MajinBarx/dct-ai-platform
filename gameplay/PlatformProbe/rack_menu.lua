@@ -52,7 +52,7 @@ return function(hud,current,run,modes,bridge,groups,platform)
       if not w then break end
       if valid(w) then
         if valid(w.GroupBox) then return w.GroupBox,"compute" end
-        if valid(w.CapacitySection) and valid(w.PlatformCard) then return parent(w.CapacitySection),"platform" end
+        if valid(w.CapacitySection) and valid(w.PlatformCard) then return parent(w.CapacitySection),"platform",w.CapacitySlider end
         if valid(w.PlatformFacts) then return parent(w.PlatformFacts),"platform" end
         for j=0,math.min(63,(try(function() return w:GetChildrenCount() end) or 0)-1) do
           queue[#queue+1]=w:GetChildAt(j)
@@ -124,10 +124,15 @@ return function(hud,current,run,modes,bridge,groups,platform)
       local state=on and 1 or v.original
       if v.anchor:GetVisibility()~=state then v.anchor:SetVisibility(state) end
     end
+    -- The racks set the capacity, so its slider would do nothing.
+    if valid(v.slider) then
+      local state=on and 1 or v.sliderOriginal
+      if v.slider:GetVisibility()~=state then v.slider:SetVisibility(state) end
+    end
     if valid(v.line) and v.line:GetVisibility()~=visible then v.line:SetVisibility(visible) end
   end
   local function mount(page,owner,kind)
-    local host,mode=locate(page,kind)
+    local host,mode,slider=locate(page,kind)
     local view={page=page,owner=owner,mode=mode,buttons={}}
     if not valid(host) then
       if mode then DCT.warn("No vertical layout for %s controls",mode) end
@@ -156,6 +161,7 @@ return function(hud,current,run,modes,bridge,groups,platform)
       return b
     end
     if mode=="platform" then
+      if valid(slider) then view.slider,view.sliderOriginal=slider,slider:GetVisibility() end
       for i=1,2 do button(line,1) end
       host:AddChildToVerticalBox(line):SetPadding({Left=0,Right=0,Top=6,Bottom=4})
     else
