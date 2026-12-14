@@ -1,6 +1,6 @@
 # AI Platform as a fourth rack mode
 
-Since 0.4.0 AI Platform is a real rack mode with the value 3. This page records how the game (Steam build 27358307, EXE SHA-256 `950cd3bc…8140`) handles it. The mode itself was confirmed in the game with a [lab test](../lab/README.md#fourthmodetest) on 2026-12-14. The finished mod has only been tested offline.
+Since 0.4.0 AI Platform is a real rack mode with the value 3. This page records how the game (Steam build 27358307, EXE SHA-256 `950cd3bc…8140`) handles it. The mode itself was confirmed in the game with a [lab test](../lab/README.md#fourthmodetest) on 2026-12-14. A first in-game test of 0.4.0 on 2026-12-14 confirmed the menus, the credits to the reserve and the restored reserve after a reload.
 
 ## Results of the lab test
 
@@ -30,7 +30,9 @@ The rack stores its mode as one byte: Projects 0, Mining 1, Cloud 2. The mod use
 
 ## A save opened without the mod
 
-The game loads the rack as an idle Projects rack. The save stays usable, but the AI Platform assignment is gone once it is saved again. The same happens if the patches are not active, for example after a game update. The label in the rack name therefore stays as a backup: with the mod active again, such racks return to AI Platform.
+The game loads the rack as an idle Projects rack. The save stays usable, but the AI Platform assignment is gone once it is saved again. The same happens if the patches are not active, for example after a game update. Such racks have to be set to AI Platform again.
+
+Rack names cannot carry mod data. On load the game removes characters such as `[`, `]` and `%` from them (`0x4E5DE40`). 0.3.0 and 0.4.0 kept the share there, so a reload broke their labels.
 
 ## What the mod changes
 
@@ -42,7 +44,7 @@ The game loads the rack as an idle Projects rack. The save stays usable, but the
 | `0x4D460BE` | Cloud's rack list skips racks in mode 3 or switching to it |
 | `0x4DA3816` | The platform pays from the mod's reserve |
 
-All eight belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes, keeps the share in the rack name and moves racks from 0.3.0 to the new mode.
+All eight belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes, and keeps the share next to the reserve in `_PlatformProbe_reserve.txt`.
 
 ## Still unknown
 

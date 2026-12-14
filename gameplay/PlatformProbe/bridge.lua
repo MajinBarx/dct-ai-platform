@@ -119,6 +119,11 @@ function M.read()
   return state.reserved,state.spent,state.at
 end
 
+function M.setShare(percent)
+  assert(M.active(),M.message)
+  call("ai_share",("%d"):format(percent))
+end
+
 -- Adds a saved balance to whatever has been produced since the load.
 function M.restore(reserved,spent)
   call("ai_restore",("%.3f %.0f"):format(reserved,spent))

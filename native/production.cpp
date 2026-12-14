@@ -4,7 +4,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <cwchar>
 
 static double reserved;
 static int64_t spent;
@@ -24,17 +23,15 @@ static bool stockCheck(const char* rack, size_t slot) {
     return readField<RackCheck>(readField<const char*>(rack, 0), slot)(rack);
 }
 
-// The share is part of the rack's saved name: "[AI 050%] Name". Without it the
-// rack works for the platform alone until the Lua side writes the name again.
-static double share(const char* rack) {
-    auto s = readField<const wchar_t*>(rack, 0x3b0);
-    if (s && readField<int>(rack, 0x3b8) >= 11 && !wcsncmp(s,L"[AI",3) && (s[3]==L' ' || s[3]==L':') &&
-        s[4]>=48 && s[4]<=49 && s[5]>=48 && s[5]<=57 && s[6]>=48 && s[6]<=57 &&
-        s[7]=='%' && s[8]==']' && s[9]==' ') {
-        int pct = (s[4]-48)*100 + (s[5]-48)*10 + s[6]-48;
-        if (pct <= 100) return pct / 100.0;
-    }
-    return 1;
+// Part of the platform racks' output that goes to the platform, the rest to the company.
+static int percent = 50;
+
+static bool setShare(const char* text) {
+    char* end;
+    long value = strtol(text, &end, 10);
+    if (end == text || *end || value < 0 || value > 100) return false;
+    percent = int(value);
+    return true;
 }
 
 // The same conditions as for a Projects rack: powered, not broken, has output.
@@ -42,7 +39,7 @@ static void contribute(const char* rack, char* projects, float seconds) {
     if (!rack[0x4b0] || rack[0x5d0]) return;
     double credit = double(readField<float>(rack, 0x554)) * seconds;
     if (!(credit > 0) || !std::isfinite(credit)) return;
-    double part = credit * share(rack);
+    double part = credit * (percent / 100.0);
     reserved += part;
     auto total = readField<double>(projects,0x168) + credit - part;
     memcpy(projects+0x168,&total,sizeof total);
@@ -116,20 +113,19 @@ static void tick(float seconds, int paused=0) {
 static double company() { return readField<double>(projects,0x168); }
 static void clear() { reserved=spent=0; listed=0; memset(projects,0,sizeof projects); }
 int main() {
-    wchar_t label[32];
-    const wchar_t* ptr = label;
     RackCheck table[0x100]{};
     const RackCheck* vtable = table;
     table[0x778/8] = [](const char* r) { return r[0x5d2]==0; };
     table[0x7a0/8] = [](const char* r) { return r[1+0x700]==0; };
     listRacks = fakeList;
     memcpy(rack,&vtable,sizeof vtable);
-    memcpy(rack+0x3b0,&ptr,sizeof ptr);
-    rack[0x3b8]=11; rack[0x4b0]=1; rack[0x5d2]=rack[0x5d3]=3;
+    rack[0x4b0]=1; rack[0x5d2]=rack[0x5d3]=3;
     auto rate=[](float n) { memcpy(rack+0x554,&n,sizeof n); };
     rate(100);
     for(int pct=0;pct<=100;++pct) {
-        swprintf(label,32,pct%2?L"[AI:%03d%%] ":L"[AI %03d%%] ",pct);
+        char text[8];
+        snprintf(text,sizeof text,"%d",pct);
+        assert(setShare(text));
         clear();
         for(int i=0;i<8;++i) tick(0.125f);
         assert(std::abs(reserved-pct)<1e-10 && std::abs(company()+reserved-100)<1e-10 && !listed);
@@ -152,10 +148,10 @@ int main() {
     rack[0x5d2]=3; assert(!testCloud(rack) && !testProjects(rack));
     rack[0x5d2]=rack[0x5d3]=0; rack[0x701]=1; assert(!testCloud(rack) && testProjects(rack));
     rack[0x701]=0; rack[0x5d2]=rack[0x5d3]=3;
-    wcscpy_s(label,L"Renamed rack");
     rate(42); tick(1);
     assert(reserved==42 && company()==0);
     assert(testPlatform(15)==15 && testPlatform(100)==27 && testPlatform(1)==0);
+    for(auto bad:{"","x","-1","101","50 ","5.5"}) assert(!setShare(bad) && percent==100);
     reserved=3;spent=2;
     for(auto bad:{"","5","5 x","-1 0","0 -1","nan 0","inf 0","1e300 0","1 2 3"}) assert(!restore(bad));
     assert(reserved==3 && spent==2);
@@ -230,6 +226,7 @@ ENTRY(ai_state) {
     snprintf(out,sizeof out,"%d %.3f %lld",active(),reserved,static_cast<long long>(spent));
     return out;
 }
-ENTRY(ai_reset) { reserved=0; spent=0; return ""; }
+ENTRY(ai_reset) { reserved=0; spent=0; percent=50; return ""; }
+ENTRY(ai_share) { return setShare(text) ? "" : nullptr; }
 ENTRY(ai_restore) { return restore(text) ? "" : nullptr; }
 #endif

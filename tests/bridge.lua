@@ -84,6 +84,8 @@ b.restore(1234.5678,99)
 assert(calls[3][1]=="ai_restore" and calls[3][2]=="1234.568 99")
 b.read()
 assert(#calls==4,"a restore must drop the cached state")
+b.setShare(35)
+assert(calls[#calls][1]=="ai_share" and calls[#calls][2]=="35")
 g.items[8].active=false
 assert(not b.active())
 os.time=realTime

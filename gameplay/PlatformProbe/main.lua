@@ -82,13 +82,6 @@ local function run(fn)
   page.refresh=25
   return ok,notice
 end
-local function routingShare()
-  for _,r in ipairs(members()) do
-    local pct=assign.read(r)
-    if pct then share=pct; break end
-  end
-  return share
-end
 local function toggle(list)
   assert(#list>0,"No racks in this group")
   local release=false
@@ -105,7 +98,7 @@ local function toggle(list)
   return "Assigned "..n.." racks"
 end
 local function setShare(pct)
-  assign.label(members(),pct)
+  bridge.setShare(pct)
   share,picker=pct,nil
   return ("Platform %d%%    Company %d%%"):format(share,100-share)
 end
@@ -153,7 +146,6 @@ local function snapshot(data,selected)
   local list,active=models()
   local model="Choose trained model"
   for _,m in ipairs(list) do if m.id==active then model=m.name end end
-  if selected.share then share=selected.share end
   local reserved,spent,now=bridge.read()
   local paid="Sampling"
   if priorTime and now>priorTime and now-priorTime<=10 and spent>=priorSpend then
@@ -243,7 +235,7 @@ local function render()
     for i=index,math.min(index+5,#list) do
       local r=list[i]
       if current(r) then
-        local pct,_,name=assign.read(r)
+        local name=r.CustomRackName:ToString()
         if name=="" then name=try(function() return r.RackName:ToString() end) or "Rack" end
         local free=assign.eligible(r)
         local mode=({[0]="Projects",[1]="Mining",[2]="Cloud"})[r.RackMode] or "Busy"
@@ -255,7 +247,6 @@ local function render()
           selected.assigned=true
           mode=r.RackMode==assign.MODE and "Platform" or "Project first"
           if rate>0 then selected.count=selected.count+1 else mode="Paused" end
-          selected.share=selected.share or pct
         end
         data[#data+1]={r=r,assigned=assigned,free=free,mode=mode,group=r.RackGroup,name=name,
           rate=val(rate),available=rate>0 or assigned}
@@ -296,33 +287,15 @@ local function platformControl(change)
     assert(#list>0,"Train a model first.")
     return choose(list[index%#list+1].id)
   end
-  routingShare()
   if change=="share" then return setShare(share>=100 and 0 or math.min(share+5,100)) end
   local reserve,spent=bridge.read()
   return name,share,("%.0f reserved   /   %.0f spent"):format(reserve,spent)
 end
-modes=require("modes")(assign,current,player,groups,routingShare)
+modes=require("modes")(assign,current,player,groups)
 require("rack_menu")(hud,current,run,modes,bridge,groups,platformControl)
 restartReserve=require("reserve")(bridge,function()
   if current(gs) then return gs end
-end,function() return #members()>0 end)
-
--- Walk over all racks in small steps. A normal save is covered within a few seconds.
-local nextRack,restored,repairFailed=1,0,false
-DCT.every(500,function()
-  if not current(gs) or not bridge.active() then nextRack=1; return end
-  local list=racks()
-  local ok,err=pcall(function()
-    for i=nextRack,math.min(nextRack+7,#list) do
-      nextRack=i+1
-      if current(list[i]) and modes.repair(list[i]) then restored=restored+1 end
-    end
-  end)
-  if not ok and not repairFailed then
-    repairFailed=true
-    DCT.warn("Rack assignments could not be checked: %s",tostring(err))
-  end
-  if nextRack<=#list then return end
-  nextRack=1
-  if restored>0 then DCT.log("Moved %d labelled racks to AI Platform",restored); restored=0 end
+end,function() return #members()>0 end,function(pct)
+  if pct then setShare(pct) end
+  return share
 end)

@@ -2,7 +2,7 @@
 package.path="gameplay/PlatformProbe/?.lua;"..package.path
 local ledger=require("ledger")
 local function point(n,reserved,name)
-  return {costs=n*100,income=n*300,resale=0,earned=n*20,reserved=reserved or n,spent=n*2,name=name or "Chat"}
+  return {costs=n*100,income=n*300,resale=0,earned=n*20,reserved=reserved or n,spent=n*2,name=name or "Chat",share=n%101}
 end
 local function found(s,n,name) local c=ledger.find(s,point(n,0,name)); return c and c.reserved end
 
@@ -23,6 +23,8 @@ assert(ledger.find(s,mixed).reserved==5150)
 local text=ledger.dump(s)
 local back=ledger.decode(text)
 assert(#back==2 and ledger.dump(back)==text)
+local old=ledger.decode("a\t100\t300\t0\t20\t5.000\t2\tChat\na\t200\t300\t0\t20\t5.000\t2\tChat\t999")
+assert(old[1][1].share==50 and old[1][2].share==100,"0.3.0 files have no share")
 back=ledger.decode("garbage\nx\t1\t2\n"..text.."b\t18100\t54")
 assert(#back==2 and ledger.dump(back)==text,"a damaged line must not cost the others")
 local long={{id="l"}}
@@ -42,19 +44,20 @@ package.loaded["dctmk.util"]={join=function(_,name) assert(name=="_PlatformProbe
   write_file=function(p,t) local f=assert(io.open(p,"wb")); f:write(t); f:close(); return true end}
 DCT={mod={id="PlatformProbe"},log=function() end,warn=function(f,...) error(f:format(...)) end,
   value=function(v) return v end,every=function(_,fn) tick=fn end}
-local reserved,spent,live,racks=0,0,true,true
+local reserved,spent,live,racks,percent=0,0,true,true,50
 local bridge={active=function() return live end,read=function() return reserved,spent,clock end,
   restore=function(r,p) reserved,spent=reserved+r,spent+p end}
 local game
 local function newGame(costs,earned,name)
-  reserved,spent=0,0
+  reserved,spent,percent=0,0,50
   game={TotalRunningCosts=costs,TotalAutomaticIncome=costs*2,TotalTokenResale=0,
     Platform={IsValid=function() return true end,State={Name=name,TotalEarned=earned}}}
 end
 local restart
 local function start()
   package.loaded.reserve=nil
-  restart=require("reserve")(bridge,function() return game end,function() return racks end)
+  restart=require("reserve")(bridge,function() return game end,function() return racks end,
+    function(pct) percent=pct or percent; return percent end)
 end
 local function play(seconds)
   for i=1,seconds do
@@ -70,7 +73,11 @@ start()
 newGame(0,0,"Chat")
 tick()
 play(300)
+-- Changed right before the save: the save must find the new percentage.
+percent=80
+play(1)
 local saved={game.TotalRunningCosts,game.Platform.State.TotalEarned,reserved,spent}
+percent=10
 play(120)
 -- Same process: back to the older save. The counters arrive late.
 newGame(0,0,"")
@@ -79,7 +86,7 @@ tick()
 assert(reserved==0)
 newGame(saved[1],saved[2],"Chat")
 tick()
-assert(reserved<=saved[3] and reserved>=saved[3]-50 and spent<=saved[4] and spent>=saved[4]-10)
+assert(percent==80 and reserved<=saved[3] and reserved>=saved[3]-50 and spent<=saved[4] and spent>=saved[4]-10)
 tick()
 assert(reserved<=saved[3],"restore only once")
 play(60)
@@ -88,12 +95,12 @@ local costs,earned,before=game.TotalRunningCosts,game.Platform.State.TotalEarned
 start()
 newGame(costs,earned,"Chat")
 tick()
-assert(reserved<=before and reserved>=before-50)
+assert(percent==80 and reserved<=before and reserved>=before-50)
 -- A different company starts empty.
 start()
 newGame(costs,earned,"Rival")
 tick()
-assert(reserved==0 and spent==0)
+assert(reserved==0 and spent==0 and percent==50)
 -- Nothing is read or restored while routing is off.
 start()
 live=false

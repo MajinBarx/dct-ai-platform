@@ -1,9 +1,7 @@
 -- Rack modes through the game's own requests. Mode 3 exists only while the code changes are active.
-return function(assign,current,player,groups,share)
+return function(assign,current,player,groups)
   local M={names={"Projects","Mining","Cloud","AI Platform"}}
   local AI=assign.MODE
-  local refused={}
-  DCT.on("map_loaded",function() refused={} end)
   local function scope(rack,id)
     if rack then
       assert(current(rack),"Rack no longer available")
@@ -33,28 +31,27 @@ return function(assign,current,player,groups,share)
   end
   -- Returns how many racks the game accepted and how many wait for a project.
   function M.assign(list)
-    local pc,pct=controller(),share()
-    local accepted,waiting={},0
+    local pc,accepted,waiting=controller(),0,0
     for _,r in ipairs(list) do
       assert(current(r),"Rack no longer available")
       if not assign.assigned(r) then pc:ServerSetRackMode(r,AI) end
       if assign.assigned(r) then
-        accepted[#accepted+1]=r
+        accepted=accepted+1
         if r.RackMode~=AI then waiting=waiting+1 end
       end
     end
-    assign.label(accepted,pct)
-    return #accepted,waiting
+    return accepted,waiting
   end
   function M.release(list)
-    local pc,released=controller(),{}
+    local pc,released=controller(),0
     for _,r in ipairs(list) do
       assert(current(r),"Rack no longer available")
-      if assign.assigned(r) then pc:ServerSetRackMode(r,0) end
-      if not assign.assigned(r) then released[#released+1]=r end
+      if assign.assigned(r) then
+        pc:ServerSetRackMode(r,0)
+        if not assign.assigned(r) then released=released+1 end
+      end
     end
-    assign.label(released,nil)
-    return #released
+    return released
   end
   function M.choose(rack,id,mode)
     local list=scope(rack,id)
@@ -67,33 +64,7 @@ return function(assign,current,player,groups,share)
     assert(mode==0 or mode==1 or mode==2,"Unknown workload")
     local pc=controller()
     if rack then pc:ServerSetRackMode(rack,mode) else pc:ServerSetRackGroupMode(id,mode) end
-    -- Only racks the game really switched lose their assignment.
-    local released={}
-    for _,r in ipairs(list) do
-      if current(r) and not assign.assigned(r) then released[#released+1]=r end
-    end
-    assign.label(released,nil)
     return "Requested "..M.names[mode+1]
-  end
-  -- Keeps name and mode of one rack in step: assignments from 0.3.0 and from saves opened
-  -- without the mod, renamed or copied racks, and modes changed outside this mod.
-  function M.repair(r)
-    local pct=assign.read(r)
-    if assign.assigned(r) then
-      if not pct then assign.label({r},share()) end
-    elseif pct and r.RackMode==0 and r.PendingRackMode==0 then
-      local key=r:GetAddress()
-      if refused[key] then return end
-      controller():ServerSetRackMode(r,AI)
-      if assign.assigned(r) then
-        assign.label({r},pct)
-        return true
-      end
-      refused[key]=true
-      DCT.warn("The game refused AI Platform for rack %s",tostring(select(3,assign.read(r))))
-    elseif pct then
-      assign.label({r},nil)
-    end
   end
   return M
 end
