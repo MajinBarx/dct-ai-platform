@@ -1,5 +1,12 @@
 # AI Platform Control changelog
 
+## 0.7.2
+
+- Agent Ops > Compute shows the game's own group list again. Its mode selector has AI Platform as a fourth choice, and it no longer counts AI Platform racks as Cloud.
+- Removed the mod's model and output bar from Agent Ops > AI platform. Both are still in Company > Systems > AI Platform.
+- The capacity is the game's own value in its usual place. Its "% of production" note is hidden, because it left out the platform racks.
+- Four new code changes and a new platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
+
 ## 0.7.1
 
 - The platform section in Agent Ops shows the capacity as a number where the slider used to be, for example "258 tok/s".

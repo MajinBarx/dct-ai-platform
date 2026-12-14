@@ -5,7 +5,9 @@ extern collect:proc
 extern takesProjects:proc
 extern servesCloud:proc
 extern serve:proc
-public collectSite, platformSite, projectsSite, cloudSite
+extern addOption:proc
+extern mixedText:qword
+public collectSite, platformSite, projectsSite, cloudSite, optionsSite, countSite, selectedSite
 .code
 ; The two writes belong to the replaced instructions.
 collectEntry proc
@@ -23,6 +25,44 @@ cloudEntry proc
     mov rcx,rbx
     jmp servesCloud
 cloudEntry endp
+; The option list is at [rsp+50h] of the game's frame, its length still in edx.
+; Afterwards rcx, rdx, r8d and eax are what the game passes to the selector.
+optionsEntry proc
+    push rbx
+    sub rsp,32
+    mov rbx,rcx
+    mov [rsp+48+58h],edx
+    lea rcx,[rsp+48+50h]
+    call addOption
+    mov rcx,rbx
+    add rsp,32
+    pop rbx
+    mov r8d,-1
+    lea rdx,[rsp+8+50h]
+    mov eax,[rsp+8+58h]
+    ret
+optionsEntry endp
+; r12d: the mode all racks of a group share, or -1. r13: the group's counts.
+; Not zero on return: show that mode. Zero: rax is the text for mixed modes.
+selectedEntry proc
+    cmp r12d,-1
+    jne done
+    mov eax,[r13+14h]
+    or eax,[r13+18h]
+    or eax,[r13+1Ch]
+    jnz mixed
+    mov r12d,3
+    cmp r12d,-1
+done:
+    ret
+mixed:
+    sub rsp,40
+    lea rcx,[rbp-30h]
+    call mixedText
+    add rsp,40
+    cmp r12d,-1
+    ret
+selectedEntry endp
 
 ifdef ACCOUNTING_TEST
 ; Exercise the actual register handoff with isolated fixture buffers.
@@ -97,5 +137,88 @@ ifdef ACCOUNTING_TEST
     pop rsi
     ret
 testPlatform endp
+; testOptions(list, selector, out)
+testOptions proc
+    push rbx
+    push rsi
+    sub rsp,88h
+    mov rsi,r8
+    mov rbx,rdx
+    mov rax,[rcx]
+    mov [rsp+50h],rax
+    mov edx,[rcx+8]
+    mov eax,[rcx+12]
+    mov [rsp+7Ch],eax
+    mov rcx,rbx
+endif
+optionsSite label byte
+    mov rax, offset optionsEntry
+    call rax
+    db (13 - ($ - optionsSite)) dup (90h)
+ifdef ACCOUNTING_TEST
+    mov [rsp+5Ch],eax
+    cmp rcx,rbx
+    jne broken
+    cmp r8d,-1
+    jne broken
+    mov rax,[rdx]
+    mov [rsi],rax
+    mov rax,[rdx+8]
+    mov [rsi+8],rax
+broken:
+    add rsp,88h
+    pop rsi
+    pop rbx
+    ret
+testOptions endp
+testCount proc
+    push rbx
+    push rdi
+    mov rbx,rcx
+    mov rdi,rdx
+endif
+countSite label byte
+    movzx eax,byte ptr [rbx+5D2h]
+    cmp al,2
+    ja countedNow
+    inc dword ptr [rdi+rax*4+8]
+countedNow:
+    movzx eax,byte ptr [rbx+5D3h]
+    cmp al,2
+    ja countedNext
+    inc dword ptr [rdi+rax*4+14h]
+countedNext:
+    xor ecx,ecx
+    db (53 - ($ - countSite)) dup (90h)
+ifdef ACCOUNTING_TEST
+    pop rdi
+    pop rbx
+    ret
+testCount endp
+; testSelected(selected, counts)
+testSelected proc
+    push rbp
+    push r12
+    push r13
+    sub rsp,64
+    lea rbp,[rsp+96]
+    mov r12d,ecx
+    mov r13,rdx
+endif
+selectedSite label byte
+    mov rax, offset selectedEntry
+    call rax
+    db 75h, 11h                ; jne: past the "mixed" part
+    db 90h
+ifdef ACCOUNTING_TEST
+    mov r12d,-5                ; only the "mixed" part comes by here
+    db 10 dup (90h)
+    mov eax,r12d
+    add rsp,64
+    pop r13
+    pop r12
+    pop rbp
+    ret
+testSelected endp
 endif
 end

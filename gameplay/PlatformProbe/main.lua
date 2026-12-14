@@ -239,33 +239,5 @@ end
 page.render=render
 page.generation=function() return version end
 panel.start(page)
-local function groups()
-  local byId,ids={},{}
-  for _,r in ipairs(racks()) do
-    if current(r) then
-      local id=r.RackGroup
-      if type(id)=="number" and id>0 then
-        if not byId[id] then
-          byId[id]={}
-          ids[#ids+1]=id
-        end
-        table.insert(byId[id],r)
-      end
-    end
-  end
-  table.sort(ids)
-  return ids,byId
-end
-local function platformControl(change)
-  local list,active=models()
-  local name,index="No model",0
-  for i,m in ipairs(list) do if m.id==active then name,index=m.name,i end end
-  if change=="model" then
-    assert(#list>0,"Train a model first.")
-    return choose(list[index%#list+1].id)
-  end
-  local state=valid(gs.Platform) and gs.Platform.State
-  return name,("%.0f tok/s from racks   /   %s used"):format(bridge.output(),state and val(state.ServedPerSecond) or "0")
-end
-modes=require("modes")(assign,current,player,groups)
-require("rack_menu")(hud,current,run,modes,bridge,groups,platformControl)
+modes=require("modes")(assign,current,player)
+require("rack_menu")(hud,current,run,modes,bridge)

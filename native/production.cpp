@@ -80,6 +80,23 @@ extern "C" int64_t serve(int64_t requested) {
     return paid;
 }
 
+// The group selector on the Compute page. Layouts of this build: one option has 0x60 bytes.
+struct OptionList { char* data; int32_t count, capacity; };
+static const int OPTION = 0x60;
+static void (*fillOption)(char* option);  // name, icon and colour, through the game's own functions
+
+// Hands the selector a fourth option. It copies the list, so the first three are only borrowed.
+extern "C" void addOption(OptionList* list) {
+    alignas(16) static char options[4*OPTION];
+    static bool filled;
+    if (list->count != PLATFORM_MODE) return;
+    memcpy(options, list->data, 3*OPTION);
+    auto own = options + 3*OPTION;
+    if (!filled) { fillOption(own); filled = true; }
+    if (!readField<uint64_t>(own, 0x10)) memcpy(own+0x10, options+0x10, 8);  // no icon: use the first one
+    *list = {options, 4, 4};
+}
+
 #ifdef ACCOUNTING_TEST
 #undef NDEBUG
 #include <cassert>
@@ -87,6 +104,30 @@ extern "C" void* testCollect(char*,void*,float,int,char*);
 extern "C" bool testProjects(const char*);
 extern "C" bool testCloud(const char*);
 extern "C" int64_t testPlatform(int64_t);
+extern "C" void testOptions(OptionList*, const void* selector, OptionList* out);
+extern "C" void testCount(const char* rack, int* group);
+extern "C" int testSelected(int selected, const int* group);
+static int mixedCalls;
+static void* fakeMixed(void* out) { ++mixedCalls; return out; }
+extern "C" { void* (*mixedText)(void*) = fakeMixed; }
+static void groupSelector() {
+    static char three[3*OPTION];
+    for(int i=0;i<3*OPTION;++i) three[i]=char(i);
+    fillOption = [](char* o) { memset(o,0x7a,OPTION); memset(o+0x10,0,8); };
+    OptionList in{three,3,4}, out{};
+    testOptions(&in,&in,&out);
+    assert(out.count==4 && out.capacity==4 && !memcmp(out.data,three,sizeof three));
+    assert(out.data[3*OPTION]==0x7a && !memcmp(out.data+3*OPTION+0x10,three+0x10,8));
+    in.count=2; testOptions(&in,&in,&out); assert(out.data==three && out.count==2);
+    char r[0x710]{}; int group[0x20]{};
+    for(char mode=0;mode<4;++mode) { r[0x5d2]=mode; r[0x5d3]=char(3-mode); testCount(r,group); }
+    for(int i=0;i<0x20;++i) assert(group[i]==(i>=2 && i<8));  // one per stock mode, mode 3 nowhere
+    int cloud[0x20]{}, ai[0x20]{};
+    cloud[7]=1;
+    assert(testSelected(2,cloud)==2 && !mixedCalls);
+    assert(testSelected(-1,cloud)==-5 && mixedCalls==1);      // Cloud and AI Platform: mixed
+    assert(testSelected(-1,ai)==3 && mixedCalls==1);          // only AI Platform
+}
 static char rack[0x710], projects[0x200], frame[0x100], state[0x400], platform[0x100];
 static int list, listed;
 static void* fakeList(char* p, void* l) {
@@ -106,6 +147,7 @@ static void clear() { output=available=0; listed=0; memset(projects,0,sizeof pro
 }
 static float capacity() { return readField<float>(platform,0xe8); }
 int main() {
+    groupSelector();
     RackCheck table[0x100]{};
     const RackCheck* vtable = table;
     table[0x778/8] = [](const char* r) { return r[0x5d2]==0; };
@@ -177,13 +219,16 @@ int main() {
 #include <windows.h>
 #include <bcrypt.h>
 #pragma comment(lib,"bcrypt.lib")
-extern "C" const unsigned char collectSite[25], platformSite[62], projectsSite[12], cloudSite[12];
+extern "C" const unsigned char collectSite[25], platformSite[62], projectsSite[12], cloudSite[12],
+    optionsSite[13], countSite[53], selectedSite[15];
+extern "C" { void* (*mixedText)(void*); }
 static const unsigned char limit[1] = {PLATFORM_MODE};
 // In the order of production.json.
 static const struct { const unsigned char* code; int size; size_t address; } sites[] = {
     {collectSite, 25, 0x4DA3CDA}, {platformSite, 62, 0x4DA3816},
     {projectsSite, 12, 0x4D8FED6}, {cloudSite, 12, 0x4D460BE},
     {limit, 1, 0x4FB7F2B}, {limit, 1, 0x4FB806E}, {limit, 1, 0x4FA66A7}, {limit, 1, 0x4FC427E},
+    {optionsSite, 13, 0x526C03B}, {countSite, 53, 0x52A0C96}, {selectedSite, 15, 0x5271C6D}, {limit, 1, 0x52A12FE},
 };
 
 static bool supported() {
@@ -208,6 +253,24 @@ static bool supported() {
                            reinterpret_cast<LPCWSTR>(collectSite),&owner);
 }
 
+template<class F> static F game(size_t address) {
+    return reinterpret_cast<F>(reinterpret_cast<char*>(GetModuleHandleW(nullptr)) + address);
+}
+static void platformOption(char* option) {
+    auto text = game<void* (*)(char*, const wchar_t*, const wchar_t*, const wchar_t*)>(0x12FE2F0);
+    auto empty = game<void* (*)(char*)>(0x12F33E0);
+    memset(option, 0, OPTION);
+    text(option, L"DCTAIPlatform", L"ModePlatform", L"AI Platform");
+    uint64_t name = 0;
+    game<void* (*)(uint64_t*, const wchar_t*)>(0x1411EB0)(&name, L"Platform");
+    game<void* (*)(void*, char*, uint64_t)>(0x5404E10)(game<void* (*)()>(0x54076C0)(), option+0x10, name);
+    const float colour[] = {0.05f, 0.45f, 1, 1};
+    memcpy(option+0x18, colour, sizeof colour);
+    empty(option+0x28);   // short name
+    option[0x38] = 1;     // enabled
+    empty(option+0x40);   // reason when disabled
+}
+
 // Called through DCT.dll: one text in, one text out. nullptr means refused.
 #define ENTRY(name) extern "C" __declspec(dllexport) const char* name(const char* text)
 static bool supportedHost;
@@ -216,9 +279,11 @@ static bool supportedHost;
 ENTRY(ai_bind) {
     static const bool ok=supported();
     if(!ok) return nullptr;
-    listRacks=reinterpret_cast<ListRacks>(reinterpret_cast<char*>(GetModuleHandleW(nullptr))+0x4D8FDF0);
+    listRacks=game<ListRacks>(0x4D8FDF0);
+    mixedText=game<void* (*)(void*)>(0x52DA8C0);
+    fillOption=platformOption;
     supportedHost=true;
-    static char hex[(25+62+12+12+4)*3+1];
+    static char hex[(25+62+12+12+4+13+53+15+1)*3+1];
     char* out=hex;
     for(auto& site:sites)
         for(int i=0;i<site.size;++i) out+=snprintf(out,4,"%02X%c",site.code[i],i+1<site.size?' ':'\n');

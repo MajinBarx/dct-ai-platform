@@ -1,6 +1,6 @@
--- Each mode selector occupies the original layout slot. Keep group membership separate.
-return function(hud,current,run,modes,bridge,groups,platform)
-  local assign=require("assign")
+-- The mode selector in the rack menu, and the capacity on the platform page of Agent Ops.
+-- The group selector on the Compute page is the game's own, see production.cpp.
+return function(hud,current,run,modes,bridge)
   local function try(fn)
     local ok,v=pcall(fn)
     if ok then return v end
@@ -35,25 +35,14 @@ return function(hud,current,run,modes,bridge,groups,platform)
       if valid(page) then return page,console,"ops" end
     end
   end
-  local function parent(anchor)
-    local vertical=StaticFindObject("/Script/UMG.VerticalBox")
-    for i=1,10 do
-      if not valid(anchor) then return end
-      anchor=anchor:GetParent()
-      if valid(anchor) and anchor:IsA(vertical) then return anchor end
-    end
-  end
-  local function locate(page,kind)
-    if kind=="rack" then return page.ModeSelector,"rack" end
+  local function platformPage(page)
     -- Some console pages are wrapped in a scroll box or a size box.
     local queue={page}
     for i=1,64 do
       local w=queue[i]
       if not w then break end
       if valid(w) then
-        if valid(w.GroupBox) then return w.GroupBox,"compute" end
-        if valid(w.CapacitySection) and valid(w.PlatformCard) then return parent(w.CapacitySection),"platform",w.CapacitySlider end
-        if valid(w.PlatformFacts) then return parent(w.PlatformFacts),"platform" end
+        if valid(w.CapacitySlider) and valid(w.PlatformCard) then return w end
         for j=0,math.min(63,(try(function() return w:GetChildrenCount() end) or 0)-1) do
           queue[#queue+1]=w:GetChildAt(j)
         end
@@ -115,8 +104,15 @@ return function(hud,current,run,modes,bridge,groups,platform)
       error("Unsupported mode layout: "..host:GetFullName())
     end
   end
-  local show
-  function show(v,on)
+  local function show(v,on)
+    if v.faded then
+      -- The racks set the capacity, so there is nothing to drag. The game keeps showing the
+      -- value; its share of production would leave out the platform racks.
+      for _,w in ipairs(v.faded) do if valid(w) then w:SetRenderOpacity(on and 0 or 1) end end
+      local state=on and 3 or v.original
+      if valid(v.slider) and v.slider:GetVisibility()~=state then v.slider:SetVisibility(state) end
+      return
+    end
     local visible=on and 0 or 1
     if valid(v.content) then
       local w=on and v.line or v.anchor
@@ -126,25 +122,30 @@ return function(hud,current,run,modes,bridge,groups,platform)
       if v.anchor:GetVisibility()~=state then v.anchor:SetVisibility(state) end
     end
     if valid(v.line) and v.line:GetVisibility()~=visible then v.line:SetVisibility(visible) end
-    if v.capacity then show(v.capacity,on) end
   end
   local function mount(page,owner,kind)
-    local host,mode,slider=locate(page,kind)
-    local view={page=page,owner=owner,mode=mode,buttons={}}
-    if not valid(host) then
-      if mode then DCT.warn("No vertical layout for %s controls",mode) end
+    local view={page=page,owner=owner,mode=kind,buttons={}}
+    if kind=="ops" then
+      local w=platformPage(page)
+      if not w then return view end
+      local slider=w.CapacitySlider
+      view.slider,view.original=slider,slider:GetVisibility()
+      view.faded={slider.TrackSize,slider.MinIconBox,slider.MaxIconBox,w.CapacityShare}
+      DCT.log("Capacity on the platform page follows the racks")
       return view
     end
+    local host=page.ModeSelector
+    if not valid(host) then return view end
     local font=StaticFindObject("/Game/DCT/UI/Fonts/F_DCT_UI.F_DCT_UI")
     local function new(name)
       return StaticConstructObject(StaticFindObject("/Script/UMG."..name),owner.WidgetTree)
     end
-    local line=new(mode=="platform" and "HorizontalBox" or "VerticalBox")
+    local line=new("HorizontalBox")
     view.line=line
     local function button(row,weight)
       local box,text=new("Border"),new("TextBlock")
       if valid(font) then text.Font.FontObject=font; text.Font.TypefaceFontName=FName("SemiBold") end
-      text.Font.Size=mode=="rack" and 11 or 13
+      text.Font.Size=11
       try(function() text:SetJustification(2) end)
       text:SetVisibility(3)
       text:SetAutoWrapText(true)
@@ -157,42 +158,11 @@ return function(hud,current,run,modes,bridge,groups,platform)
       table.insert(view.buttons,b)
       return b
     end
-    if mode=="platform" then
-      if valid(slider) then
-        -- The racks set the capacity, so its slider would do nothing. Show the value instead.
-        local text=new("TextBlock")
-        if valid(font) then text.Font.FontObject=font; text.Font.TypefaceFontName=FName("SemiBold") end
-        text.Font.Size=14
-        try(function() text:SetJustification(2) end)
-        text:SetVisibility(1)
-        local c={anchor=slider,original=slider:GetVisibility(),line=text}
-        local ok,err=pcall(place,slider,text)
-        if ok then
-          c.content=err
-          try(function() text.Slot:SetVerticalAlignment(2) end)
-        else
-          DCT.warn("No place for the capacity value: %s",tostring(err))
-        end
-        view.capacity=c
-      end
-      for i=1,2 do button(line,1) end
-      host:AddChildToVerticalBox(line):SetPadding({Left=0,Right=0,Top=6,Bottom=4})
-    else
-      view.rows={}
-      function view.addRow()
-        local row={line=new("HorizontalBox"),choices={}}
-        if mode=="compute" then row.caption=button(row.line,1.35) end
-        for i=1,4 do row.choices[i]=button(row.line,i==4 and 1.35 or 1) end
-        line:AddChildToVerticalBox(row.line):SetPadding({Left=0,Right=0,Top=2,Bottom=2})
-        table.insert(view.rows,row)
-        return row
-      end
-      view.addRow()
-      view.anchor,view.original=host,host:GetVisibility()
-      line:SetVisibility(1)
-      view.content=place(host,line)
-    end
-    DCT.log("Mounted AI Platform controls in %s",mode)
+    for i=1,4 do button(line,i==4 and 1.35 or 1) end
+    view.anchor,view.original=host,host:GetVisibility()
+    line:SetVisibility(1)
+    view.content=place(host,line)
+    DCT.log("Mounted AI Platform controls in rack")
     return view
   end
   local function paint(b,label,selected,fn)
@@ -224,53 +194,23 @@ return function(hud,current,run,modes,bridge,groups,platform)
       v=mount(page,owner,kind)
       cache[key]=v
     end
+    if v.faded then show(v,true) end
     if not valid(v.line) then return end
     active=v
-    if v.mode~="compute" then show(v,true) end
-    local now=os.time()
-    if v.mode=="platform" and v.nextUpdate and now<v.nextUpdate then return end
-    v.nextUpdate=now+2
-    local b=v.buttons
-    if v.mode=="platform" then
-      local model,stats=platform()
-      paint(b[1],"Model    "..model,false,function() return platform("model") end)
-      paint(b[2],stats,false)
-      local c=v.capacity
-      local label=string.format("%.0f tok/s",bridge.output() or 0)
-      if c and valid(c.line) and c.label~=label then c.line:SetText(FText(label)); c.label=label end
-      return
-    end
-    local function bind(row,list,rack,id)
-      if row.line:GetVisibility()~=0 then row.line:SetVisibility(0) end
-      local selected=modes.selected(list)
-      local changed=row.id~=id or rack and not same(row.rack,rack)
-      row.id,row.rack=id,rack
-      if row.caption then
-        paint(row.caption,assign.group(id).."  ("..#list..")",false)
-      end
-      for i,choice in ipairs(row.choices) do
-        local value=i-1
-        local label=i==4 and selected==4 and "Switching..." or modes.names[i]
-        if changed or not choice.fn then
-          choice.fn=function()
-            assert(not rack or same(target,rack),"Rack changed")
-            return modes.choose(rack,id,value)
-          end
+    show(v,true)
+    local rack=target
+    local selected=modes.selected({rack})
+    local changed=not same(v.rack,rack)
+    v.rack=rack
+    for i,b in ipairs(v.buttons) do
+      local value=i-1
+      if changed or not b.fn then
+        b.fn=function()
+          assert(same(target,rack),"Rack changed")
+          return modes.choose(rack,value)
         end
-        paint(choice,label,selected==value or i==4 and selected==4,choice.fn)
       end
-    end
-    if v.mode=="rack" then
-      bind(v.rows[1],{target},target)
-      return
-    end
-    local ids,byId=groups()
-    show(v,#ids>0)
-    for i,id in ipairs(ids) do bind(v.rows[i] or v.addRow(),byId[id],nil,id) end
-    for i=#ids+1,#v.rows do
-      local row=v.rows[i]
-      if valid(row.line) and row.line:GetVisibility()~=1 then row.line:SetVisibility(1) end
-      for _,choice in ipairs(row.choices) do choice.fn=nil end
+      paint(b,i==4 and selected==4 and "Switching..." or modes.names[i],selected==value or i==4 and selected==4,b.fn)
     end
   end
   local function refresh()
@@ -286,7 +226,6 @@ return function(hud,current,run,modes,bridge,groups,platform)
     if not active or not same(active.page,context()) then return end
     for _,b in ipairs(active.buttons) do
       if b.fn and valid(b.box) and b.box:IsHovered() then
-        active.nextUpdate=nil
         local ok,result=run(b.fn)
         refresh()
         if not ok and valid(b.text) then b.text:SetText(FText(result)); b.label=nil end

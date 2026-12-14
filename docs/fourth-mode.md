@@ -44,7 +44,16 @@ Rack names cannot carry mod data. On load the game removes characters such as `[
 | `0x4D460BE` | Cloud's rack list skips racks in mode 3 or switching to it |
 | `0x4DA3816` | The platform pays from the output of its racks in the same tick. The game calls this right after the production tick's rack list |
 
-The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All eight belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes.
+The group list on the Compute page (`DCTComputePageWidget`) needs four more:
+
+| Address | Change |
+| --- | --- |
+| `0x526C03B` | The selector of a group row gets a fourth option |
+| `0x52A0C96` | The counts per group clamp the mode to 2, so AI Platform counted as Cloud. Mode 3 is now left out |
+| `0x5271C6D` | A group whose racks are in none of the three stock modes shows AI Platform instead of "Mixed" |
+| `0x52A12FE` | Choosing an option accepts 3 |
+
+The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All twelve belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes.
 
 ## Still unknown
 

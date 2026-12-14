@@ -55,6 +55,34 @@
       "offset": 3,
       "expect": "02",
       "replace": "02"
+    },
+    {
+      "name": "Offer AI Platform in the group selector",
+      "find": "8B 44 24 7C 89 54 24 58 48 8D 54 24 50",
+      "offset": 0,
+      "expect": "8B 44 24 7C 89 54 24 58 48 8D 54 24 50",
+      "replace": "8B 44 24 7C 89 54 24 58 48 8D 54 24 50"
+    },
+    {
+      "name": "Count platform racks apart from Cloud racks",
+      "find": "0F B6 83 D2 05 00 00 3B C1 0F 42 C8 33 C0 85 C9 0F 45 C1 B9 02 00 00 00 FF 44 87 08 0F B6 83 D3 05 00 00 3B C1 0F 42 C8 33 C0 85 C9 0F 45 C1 33 C9 FF 44 87 14",
+      "offset": 0,
+      "expect": "0F B6 83 D2 05 00 00 3B C1 0F 42 C8 33 C0 85 C9 0F 45 C1 B9 02 00 00 00 FF 44 87 08 0F B6 83 D3 05 00 00 3B C1 0F 42 C8 33 C0 85 C9 0F 45 C1 33 C9 FF 44 87 14",
+      "replace": "0F B6 83 D2 05 00 00 3B C1 0F 42 C8 33 C0 85 C9 0F 45 C1 B9 02 00 00 00 FF 44 87 08 0F B6 83 D3 05 00 00 3B C1 0F 42 C8 33 C0 85 C9 0F 45 C1 33 C9 FF 44 87 14"
+    },
+    {
+      "name": "Show AI Platform for a platform group",
+      "find": "41 83 FC FF 75 19 48 8D 4D D0 E8 44 8C 06 00",
+      "offset": 0,
+      "expect": "41 83 FC FF 75 19 48 8D 4D D0 E8 44 8C 06 00",
+      "replace": "41 83 FC FF 75 19 48 8D 4D D0 E8 44 8C 06 00"
+    },
+    {
+      "name": "Accept mode 3 in the group selector",
+      "find": "02 0F 87 C5 00 00 00 48 8D 8B 80 00 00",
+      "offset": 0,
+      "expect": "02",
+      "replace": "02"
     }
   ]
 }

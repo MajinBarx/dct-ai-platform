@@ -4,8 +4,9 @@ local patches=require("dctmk.patches")
 local util=require("dctmk.util")
 local M={message="Waiting for ModKit"}
 -- Size and offset of every entry in production.json. The first four call platform.dll,
--- the others raise the highest rack mode the game accepts from 2 to 3.
-local SITES={{25,0},{62,0},{12,6},{12,10},{1,2},{1,1},{1,3},{1,3}}
+-- the next four raise the highest rack mode the game accepts from 2 to 3. The last four
+-- add AI Platform to the game's own group selector on the Compute page.
+local SITES={{25,0},{62,0},{12,6},{12,10},{1,2},{1,1},{1,3},{1,3},{13,0},{53,0},{15,0},{1,0}}
 -- One DLL call takes several milliseconds, so one answer serves for two seconds.
 local KEEP=2
 local lib,prepared,group,state,confirmed

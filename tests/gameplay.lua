@@ -63,8 +63,8 @@ DCT.hook=function(name,fn) hooks[name]=fn end
 DCT.key=function(_,fn) clicks[#clicks+1]=fn end
 local expected="Clear active"
 DCT.warn=function(fmt,err) if not (fmt..tostring(err)):find(expected) then error(err) end end
-local enabled,rate=true,200
-package.loaded.bridge={active=function() return enabled end,output=function() return rate end}
+local enabled=true
+package.loaded.bridge={active=function() return enabled end,output=function() return 200 end}
 dofile(dir.."/main.lua")
 events.game_ready(state)
 local function tick()
@@ -134,7 +134,7 @@ inService=true
 hooks["/Script/AITycoon.DCTHUD:OpenRackService"](nil,{get=function() return racks[1] end})
 timers[2]()
 local overlay=service.ModeSelector.parent
-local row=overlay.children[2].children[1].children
+local row=overlay.children[2].children
 assert(service.ModeSelector.visibility==1 and #overlay.children==2 and #row==4)
 assert(#service.GroupSelector.parent.children==1)
 for i,label in ipairs({"Projects","Mining","Cloud","AI Platform"}) do assert(row[i].content.text==label) end
@@ -188,13 +188,13 @@ grid:add(second.ModeSelector)
 hud.RackServiceWidget=second
 timers[2]()
 local cell=grid.children[2]
-assert(second.ModeSelector.visibility==1 and cell.visibility==0 and #cell.children[1].children==4)
+assert(second.ModeSelector.visibility==1 and cell.visibility==0 and #cell.children==4)
 assert(cell.Slot.Row==2 and cell.Slot.Column==1 and cell.Slot.ColumnSpan==3 and cell.Slot.Layer==4)
-press(cell.children[1].children[1])
+press(cell.children[1])
 assert(platform()=="" and racks[1].RackMode==0)
-press(cell.children[1].children[4])
+press(cell.children[4])
 assert(platform()=="1" and racks[1].RackMode==3)
-press(cell.children[1].children[1])
+press(cell.children[1])
 assert(platform()=="")
 -- An unknown layout is reported once and must not build widgets on every refresh.
 local third=object("Service")
@@ -225,66 +225,32 @@ local stack=object("VerticalBox")
 stack:add(compute.GroupBox)
 ops.Pages.active=compute
 timers[2]()
-local rowsByGroup=stack.children[2].children
-assert(compute.GroupBox.visibility==1 and #rowsByGroup==2)
-local groupA,groupB=rowsByGroup[1].children,rowsByGroup[2].children
-assert(groupA[1].content.text=="Group A  (2)" and groupB[5].content.text=="AI Platform")
-press(groupA[5])
-assert(platform()=="12")
-press(groupA[4])
-assert(commands[#commands][1]=="group" and commands[#commands][2]==1 and commands[#commands][3]==2)
-assert(platform()=="" and racks[1].RackMode==2)
-racks[1].RackMode,racks[1].PendingRackMode,racks[1].AssignedProjectId=0,0,7
-press(groupA[5])
-assert(racks[1].PendingRackMode==3 and racks[2].RackMode==3 and groupA[5].content.text=="Switching...")
-press(groupA[2])
-finishProjects()
-assert(platform()=="" and racks[2].RackMode==0,"explicit stock selection cancels pending AI")
-enabled=false
-timers[2]()
-assert(stack.children[2].visibility==1 and compute.GroupBox.visibility~=1)
-enabled=true
-timers[2]()
-assert(stack.children[2].visibility==0 and compute.GroupBox.visibility==1)
-press(groupB[5])
-assert(platform()=="3")
+assert(#stack.children==1 and compute.GroupBox.visibility~=1,"the group list belongs to the game")
+-- The platform page keeps the game's value. Only the track goes.
+function methods:SetRenderOpacity(v) self.opacity=v end
 local overview=object("Platform")
-overview.PlatformCard=object("Card")
-overview.CapacitySection=object("Section")
-overview.CapacitySlider=object("Slider")
-local capacityRow=object("HorizontalBox")
-capacityRow:add(object("Label"))
-capacityRow:add(overview.CapacitySlider)
-stack:add(overview.CapacitySection)
-ops.Pages.active=overview
+overview.PlatformCard,overview.CapacityShare=object("Card"),object("Share")
+local slider=object("Slider")
+overview.CapacitySlider=slider
+slider.visibility=0
+for _,name in ipairs({"TrackSize","MinIconBox","MaxIconBox"}) do slider[name]=object(name) end
+local scroll=object("ScrollBox")
+scroll:add(overview)
+ops.Pages.active=scroll
+local before=built
+StaticConstructObject=function(...) built=built+1; return construct(...) end
 timers[2]()
-assert(overview.CapacitySlider.visibility==1 and overview.CapacitySection.visibility~=1)
-local value=capacityRow.children[3]
-assert(#capacityRow.children==3 and value.visibility==0 and value.text=="200 tok/s")
+local function hidden(on)
+  local opacity=on and 0 or 1
+  return slider.visibility==(on and 3 or 0) and slider.TrackSize.opacity==opacity and
+    slider.MinIconBox.opacity==opacity and slider.MaxIconBox.opacity==opacity and overview.CapacityShare.opacity==opacity
+end
+assert(hidden(true))
 enabled=false
 timers[2]()
-assert(overview.CapacitySlider.visibility~=1 and value.visibility==1,"without routing the stock slider is back")
+assert(hidden(false),"without routing the stock slider is back")
 enabled=true
 timers[2]()
-assert(overview.CapacitySlider.visibility==1 and value.visibility==0)
-press(stack.children[4].children[1])
-assert(lab.ActiveModelId==1)
-press(stack.children[4].children[2])
-assert(platform()=="3" and #stack.children[4].children==2)
-ops.Pages.active=compute
-timers[2]()
-assert(#stack.children==4)
--- The value follows the racks, also when the slider sits alone in a size box.
-local other=object("Platform")
-other.PlatformCard,other.CapacitySection,other.CapacitySlider=object("Card"),object("Section"),object("Slider")
-object("VerticalBox"):add(other.CapacitySection)
-local box=object("ContentWidget")
-other.CapacitySlider.parent,box.content=box,other.CapacitySlider
-ops.Pages.active,rate=other,128.8
-timers[2]()
-assert(box.content.text=="129 tok/s" and box.content.visibility==0)
-enabled=false
-timers[2]()
-assert(box.content==other.CapacitySlider and other.CapacitySlider.visibility~=1)
-enabled=true
-print("Four-mode rack and Compute selectors, project hand-over, refusals, untouched names, stock fallback, and model checks passed.")
+assert(hidden(true) and built==before and #scroll.children==1,"nothing is added to the page")
+StaticConstructObject=construct
+print("Four-mode rack selector, stock Compute groups, project hand-over, refusals, untouched names, stock fallback, and model checks passed.")

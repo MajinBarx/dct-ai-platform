@@ -1,15 +1,7 @@
 -- Rack modes through the game's own requests. Mode 3 exists only while the code changes are active.
-return function(assign,current,player,groups)
+return function(assign,current,player)
   local M={names={"Projects","Mining","Cloud","AI Platform"}}
   local AI=assign.MODE
-  local function scope(rack,id)
-    if rack then
-      assert(current(rack),"Rack no longer available")
-      return {rack}
-    end
-    local _,byId=groups()
-    return assert(byId[id],"Group no longer available")
-  end
   local function controller()
     local pc=player()
     assert(current(pc),"Controller unavailable")
@@ -53,17 +45,15 @@ return function(assign,current,player,groups)
     end
     return released
   end
-  function M.choose(rack,id,mode)
-    local list=scope(rack,id)
+  function M.choose(rack,mode)
+    assert(current(rack),"Rack no longer available")
     if mode==AI then
-      local accepted,waiting=M.assign(list)
-      assert(accepted>0,"The game refused AI Platform for "..(rack and "this rack." or "this group."))
-      if accepted<#list then return ("AI Platform: %d of %d racks"):format(accepted,#list) end
+      local accepted,waiting=M.assign({rack})
+      assert(accepted>0,"The game refused AI Platform for this rack.")
       return waiting>0 and "AI Platform starts after the running project" or "Selected AI Platform"
     end
     assert(mode==0 or mode==1 or mode==2,"Unknown workload")
-    local pc=controller()
-    if rack then pc:ServerSetRackMode(rack,mode) else pc:ServerSetRackGroupMode(id,mode) end
+    controller():ServerSetRackMode(rack,mode)
     return "Requested "..M.names[mode+1]
   end
   return M
