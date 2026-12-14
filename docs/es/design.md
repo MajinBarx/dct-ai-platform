@@ -10,6 +10,12 @@ AI Platform debe ser un cuarto modo de trabajo independiente junto a Mining, Pro
 - Deja elegir un modelo entrenado y fijar el porcentaje de producción asignada que va a la plataforma. Muestra los racks asignados, el reparto, la reserva, el gasto y el rendimiento real del servicio.
 - Conserva las asignaciones al cambiar de modelo y al recargar la partida, sin modificar otros racks en silencio. En la versión experimental, AI Platform es una opción que gestiona el mod y que usa racks de Projects inactivos y fijados, con marcas visibles en sus nombres. Esa solución provisional no es el cuarto modo terminado.
 
+## Capacidad, demanda y racks inactivos
+
+- Solo los racks aptos, operativos y asignados a AI Platform cuentan para su capacidad de servicio. Añadir o quitar un rack cambia el límite de capacidad, no la demanda de los clientes. El modelo elegido y el hardware disponible deben determinar cuántas solicitudes pueden atender esos racks.
+- Conserva el crecimiento normal de la demanda del juego, incluso por encima de ese límite. Muestra por separado la demanda, la capacidad disponible y las solicitudes atendidas. Si la demanda supera la capacidad, muestra lo que queda sin atender y pide al jugador que asigne más racks. No recortes la demanda que se muestra ni uses en silencio la capacidad de racks sin asignar.
+- Usa solo la parte de la capacidad asignada que haga falta para la demanda actual. Los racks sobrantes siguen asignados, pero quedan inactivos y no generan tokens. Si no hay demanda, todos se quedan inactivos. Cuando la demanda sube, los racks disponibles vuelven a trabajar. Aplica el reparto configurado solo a la producción elegible real, nunca a la capacidad inactiva o teórica. La capacidad que no se usa no genera un excedente que desperdiciar, guardar o abonar a la empresa.
+
 ## Reglas de los tokens
 
 El reparto solo se aplica a la producción de racks asignados. Con el 0 %, todo va a la empresa. Con el 100 %, toda la producción elegible va a la plataforma. La parte restante se abona a la empresa exactamente una vez. La producción no asignada, los bonos y los reembolsos deben quedar intactos. La plataforma solo gasta su reserva. Desconectar el último rack asignado debe cortar el suministro nuevo, pero la plataforma puede seguir gastando su reserva acumulada.

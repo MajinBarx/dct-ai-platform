@@ -10,6 +10,12 @@ The goal is to make AI Platform an independent fourth workload alongside Mining,
 - Let players choose a trained model and set the share of assigned production routed to the platform. Show assigned racks, configured split, reserve, spending and real serving performance.
 - Keep assignments across model switches and save reloads without silently changing unrelated racks. The experimental build presents AI Platform as a mod-defined choice backed by pinned, idle Projects racks and visible rack-name markers. That workaround is not the finished fourth workload.
 
+## Capacity, demand and idle racks
+
+- Only online, eligible racks assigned to AI Platform contribute to serving capacity. Adding or removing a rack changes the ceiling, not customer demand. The selected model and available hardware should determine how much work those racks can serve.
+- Keep the game's normal customer demand growth, even past that ceiling. Show demand, available capacity and actual serving separately. When demand exceeds capacity, show the shortfall and prompt the player to assign more racks. Do not clamp displayed demand to capacity, or quietly borrow capacity from unassigned racks.
+- Use only as much assigned capacity as current demand needs. Unneeded racks stay assigned but idle and generate no tokens. At zero demand all assigned racks idle; as demand rises, available racks resume work. Apply the configured token split only to actual eligible production, never to idle or theoretical capacity. Unused capacity is not a token surplus to waste, bank or credit to the company.
+
 ## Token rules
 
 Only production from assigned racks is eligible for the configured split. At 0% it all goes to the company; at 100% all eligible production goes to the platform. The remaining share goes to the company exactly once. Unassigned production, bonuses and refunds should be unaffected. The platform spends only its own reserve. Disconnecting the last assigned rack must stop new supply, but the platform can still spend an existing reserve.

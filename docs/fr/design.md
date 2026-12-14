@@ -10,6 +10,12 @@ L'objectif est de faire d'AI Platform un quatrième mode de travail indépendant
 - Laisser les joueurs choisir un modèle entraîné et la part de production affectée à la plateforme. Afficher les baies affectées, la répartition, la réserve, les dépenses et les performances réelles de traitement.
 - Conserver les affectations au changement de modèle et au rechargement sans modifier d'autres baies en silence. La version expérimentale propose AI Platform comme une option gérée par le mod, basée sur des baies Projects inactives et épinglées, avec un marqueur visible dans leur nom. Ce contournement n'est pas le quatrième mode final.
 
+## Capacité, demande et baies inactives
+
+- Seules les baies admissibles, opérationnelles et affectées à AI Platform comptent dans sa capacité de traitement. Ajouter ou retirer une baie modifie la capacité maximale, pas la demande des clients. Le modèle choisi et le matériel disponible doivent déterminer combien de requêtes les baies peuvent traiter.
+- Conserver la croissance normale de la demande du jeu, même au-delà de cette limite. Afficher séparément la demande, la capacité disponible et les requêtes réellement traitées. Si la demande dépasse la capacité, afficher ce qui reste à traiter et inviter le joueur à affecter d’autres baies. Ne pas plafonner la demande affichée ni utiliser en silence la capacité de baies non affectées.
+- N’utiliser que la capacité affectée nécessaire à la demande du moment. Les baies superflues restent affectées, mais inactives, et ne génèrent aucun jeton. Sans demande, toutes les baies affectées restent inactives. Quand la demande remonte, des baies disponibles reprennent le travail. Appliquer la répartition configurée uniquement à la production admissible réelle, jamais à une capacité inactive ou théorique. La capacité inutilisée ne produit pas d’excédent à perdre, à stocker ou à créditer à l’entreprise.
+
 ## Règles de répartition des jetons
 
 Seule la production des baies affectées entre dans le calcul. À 0 %, tout va à l'entreprise. À 100 %, toute la production admissible va à la plateforme. La part restante est créditée exactement une fois à l'entreprise. La production non affectée, les bonus et les remboursements restent inchangés. La plateforme ne dépense que sa propre réserve. Débrancher la dernière baie affectée doit stopper les nouveaux apports sans empêcher la plateforme de dépenser sa réserve existante.

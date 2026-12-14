@@ -10,6 +10,12 @@ AI Platform soll neben Mining, Projects und Cloud ein eigenständiger vierter Be
 - Spieler wählen ein trainiertes Modell und den Anteil der zugewiesenen Produktion für die Plattform. Zeige zugewiesene Racks, Anteil, Reserve, Ausgaben und tatsächliche Anfrageleistung.
 - Behält man einen Spielstand bei einem Modellwechsel oder erneuten Laden bei, sollen Zuweisungen bestehen bleiben und andere Racks unverändert sein. Der experimentelle Build stellt AI Platform als Mod-Option dar, die auf angehefteten, unbeschäftigten Projects-Racks mit sichtbaren Namensmarkierungen beruht. Das ist nicht der fertige vierte Betriebsmodus.
 
+## Kapazität, Nachfrage und Leerlauf
+
+- Nur geeignete, betriebsbereite Racks, die AI Platform zugewiesen sind, tragen zur Kapazität bei. Ein Rack hinzuzufügen oder zu entfernen ändert die Kapazitätsgrenze, nicht die Kundennachfrage. Das gewählte Modell und die verfügbare Hardware sollen bestimmen, wie viele Anfragen die Racks verarbeiten können.
+- Die Kundennachfrage soll wie im normalen Spiel wachsen können, auch über die Kapazitätsgrenze hinaus. Zeige Nachfrage, verfügbare Kapazität und tatsächlich bearbeitete Anfragen getrennt an. Wenn die Nachfrage die Kapazität übersteigt, zeige den Engpass und fordere den Spieler auf, weitere Racks zuzuweisen. Begrenze die angezeigte Nachfrage nicht künstlich und nutze keine Kapazität nicht zugewiesener Racks.
+- Nutze nur so viel der zugewiesenen Kapazität, wie die aktuelle Nachfrage erfordert. Nicht benötigte Racks bleiben zugewiesen, gehen aber in den Leerlauf und erzeugen keine Token. Ohne Nachfrage bleiben alle zugewiesenen Racks im Leerlauf. Steigt die Nachfrage, nehmen verfügbare Racks die Arbeit wieder auf. Wende den eingestellten Anteil nur auf tatsächlich erzeugte, berechtigte Token an, nie auf Leerlauf oder theoretische Kapazität. Ungenutzte Kapazität erzeugt keinen Überschuss, der verfällt, gespeichert oder der Firma gutgeschrieben wird.
+
 ## Token-Regeln
 
 Nur die Produktion zugewiesener Racks wird nach dem eingestellten Anteil aufgeteilt. Bei 0 % geht alles an die Firma, bei 100 % die gesamte berechtigte Produktion an die Plattform. Den restlichen Anteil erhält die Firma genau einmal. Produktion nicht zugewiesener Racks, Boni und Rückerstattungen bleiben unverändert. Die Plattform gibt nur ihre eigene Reserve aus. Sobald das letzte zugewiesene Rack getrennt wird, muss der Zufluss aufhören. Eine vorhandene Reserve darf die Plattform weiter ausgeben.

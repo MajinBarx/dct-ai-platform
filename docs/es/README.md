@@ -4,6 +4,8 @@
 
 AI Platform Control es un mod experimental de jugabilidad para DataCenter Tycoon, creado por JCoNet LTD. Su objetivo es convertir AI Platform en un cuarto modo de trabajo independiente junto a Projects, Mining y Cloud, seleccionable tanto en los racks como en los grupos. Asigna racks o grupos, elige un modelo entrenado y envía parte de su producción a una reserva separada. La plataforma debe atender solicitudes con esa reserva, sin gastar los tokens de la empresa ni contar dos veces la misma producción.
 
+Previsto: solo los racks asignados y operativos fijan la capacidad de AI Platform. La demanda normal de los clientes puede superar ese límite. La plataforma debe mostrar la demanda sin atender y pedir que se asignen más racks. Los racks cuya capacidad no haga falta deben quedarse inactivos y no generar tokens.
+
 [Versiones experimentales](https://github.com/jcodog/dct-ai-platform/releases) | [Qué queremos construir](design.md) | [Instalación y pruebas seguras](player-guide.md) | [Hoja de ruta y comprobaciones](roadmap.md) | [Guía de mantenimiento](releases.md)
 
 ## Estado
