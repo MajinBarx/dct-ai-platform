@@ -27,7 +27,7 @@ local function press() after = nil; key(); if after then after() end; return log
 local function has(text, part) assert(text:find(part, 1, true), text) end
 
 has(press(), "Found 0 racks")
-local other, test = rack("Node 1", 0), rack("AI-TEST", 0)
+local other, test = rack("Node 1", 0), rack("AI-Test", 0)
 loaded.PlatformProbe = true; has(press(), "Turn off"); loaded = {}
 assert(calls == 0)
 has(press(), "RESULT switched to AI test")
@@ -35,7 +35,7 @@ assert(test.RackMode == 3 and other.RackMode == 0, "only the test rack may chang
 timer(); state.CompanyTokens = 1200
 local t = os.clock(); while os.clock() - t < 0.05 do end
 timer(); has(logs[#logs], "Projects racks 10.00/s")
-events.game_ready(); has(logs[#logs], "RESULT after loading: AI-TEST: mode=AI test")
+events.game_ready(); has(logs[#logs], "RESULT after loading: AI-Test: mode=AI test")
 has(press(), "RESULT switched to Projects")
 test.AssignedProjectId = 7; has(press(), "waiting for the running project")
 has(press(), "RESULT switched to Projects")

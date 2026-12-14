@@ -6,7 +6,7 @@ local NAMES = { [0] = "Projects", [1] = "Mining", [2] = "Cloud", [3] = "AI test"
 local function test_racks()
   local out = {}
   for _, rack in ipairs(DCT.find_all("DCTServerRack") or {}) do
-    if tostring(DCT.value(rack.CustomRackName)):sub(1, #PREFIX) == PREFIX then out[#out + 1] = rack end
+    if tostring(DCT.value(rack.CustomRackName)):sub(1, #PREFIX):upper() == PREFIX then out[#out + 1] = rack end
   end
   return out
 end
@@ -71,5 +71,7 @@ end)
 DCT.on("map_loaded", function() last = nil end)
 DCT.on("game_ready", function()
   last = nil
-  for _, rack in ipairs(test_racks()) do DCT.log("RESULT after loading: %s", describe(rack)) end
+  local racks = test_racks()
+  if #racks == 0 then DCT.log("No rack is named %s... yet.", PREFIX) end
+  for _, rack in ipairs(racks) do DCT.log("RESULT after loading: %s", describe(rack)) end
 end)

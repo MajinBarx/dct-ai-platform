@@ -12,11 +12,11 @@ Gate before writing the menu: verify where the platform receives compute and whe
 
 A lab test for [the fourth-mode findings](../docs/fourth-mode.md). It raises four limits from 2 to 3 and moves one rack between Projects and mode 3. It has no menu, no reserve and no protection against Cloud taking the rack. Not for release.
 
-Check the patches against the game and build `dist/FourthModeTest-v0.0.1.zip`: `python -B lab/fourth_mode.py "<DataCenter Tycoon folder>"`.
+Check the patches against the game and build `dist/FourthModeTest-v0.0.2.zip`: `python -B lab/fourth_mode.py "<DataCenter Tycoon folder>"`.
 
 1. Back up the save and work on a copy. Use a rack that produces tokens and has no project. Start no Cloud contract. If possible, switch off all other token sources.
 2. Turn off AI Platform Control. Install the ZIP, add the line `FourthModeTest` to `DCTMods/code_patches.txt` and restart the game.
-3. Rename one rack so that its name starts with `AI-TEST`. Wait 45 seconds for the baseline in `UE4SS.log`.
+3. Rename one rack so that its name starts with `AI-TEST` (upper or lower case). Wait 45 seconds for the baseline in `UE4SS.log`.
 4. Press Ctrl+F11. The log must say `RESULT switched to AI test`. Wait 45 seconds: the rack must keep its output while the company stops earning from it.
 5. Save, load again and look for `RESULT after loading` with `mode=AI test`.
 6. Turn the test mod off, restart and load the same save. The rack must be a normal Projects rack again.

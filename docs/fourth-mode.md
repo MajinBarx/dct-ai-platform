@@ -10,7 +10,7 @@ The rack stores its mode as one byte: Projects 0, Mining 1, Cloud 2. The idea is
 | --- | --- | --- |
 | Changing the mode | The request check (`0x4FA6630`) and the setter (`0x4FC4240`) refuse values above 2 | Needs a patch |
 | Loading a save | `0x4FB7D50` replaces a mode above 2 with Projects and ignores a pending mode above 2 | Needs a patch |
-| Saving | `0x4FAA450` writes the byte as it is | Works |
+| Saving | `0x4FAA450` copies the byte into the save data, but the file stores it as an enum name such as `EDCTRackMode::Projects` | **Open.** There is no name for 3 in the game code, so the reload has to be tested |
 | Projects | Project code asks "is the mode 0?" (`0x4D15580`). The production tick (`0x4DA3B80`) only collects such racks, and leaving mode 0 clears the assigned project | The rack takes no projects and earns the company nothing |
 | Mining | The mining tick code read here only accepts mode 1 | Not affected |
 | Rack output | The mode only selects an accelerator bonus (`0x4D51F80`). Unknown values get the Projects base value | Output is still calculated |
