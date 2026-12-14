@@ -1,6 +1,6 @@
 # AI Platform Control
 
-AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet LTD. The goal is to run a dedicated AI workload: assign the racks or groups you want, choose a trained model and route a share of those racks' output into a separate reserve. The platform should serve from that reserve without spending company tokens or counting the same production twice.
+AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet LTD. The goal is to make AI Platform an independent fourth workload alongside Projects, Mining and Cloud, selectable in both the rack and group mode controls. Assign racks or groups, choose a trained model and route a share of those racks' output into a separate reserve. The platform should serve from that reserve without spending company tokens or counting the same production twice.
 
 [Experimental releases](https://github.com/jcodog/dct-ai-platform/releases) | [What we're building](docs/design.md) | [Setup and safe testing](docs/player-guide.md) | [Roadmap and acceptance checks](docs/roadmap.md) | [Maintainer guide](docs/releases.md)
 
@@ -8,11 +8,13 @@ AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet 
 
 | Area | State |
 | --- | --- |
-| Rack and group selectors with an AI Platform option | Implemented in 0.2.2. AI Platform is mod-managed; the game still stores a pinned, idle Projects rack |
-| Company > Systems > AI Platform, model selector and 0-100% split | Implemented. UI behaviour and model effects still need verification in-game |
+| Four-choice selectors | The rack and Agent Ops > Compute group selectors offer AI Platform in 0.2.2. This is a mod-managed workaround: the game still stores a pinned, idle Projects rack |
+| Independent fourth workload | Not delivered. The four-choice UI does not make AI Platform a separate game workload |
+| Company > Systems > AI Platform and 0-100% split | Implemented. Starter-room empty states, larger-save responsiveness and clean navigation are still open for live testing |
+| Model selection and serving | The selector changes the game’s active trained model. An observable change in serving under comparable conditions has not been verified |
 | Per-rack routing and separate platform spending | Implemented in a build-specific DLL; automated tests passed. Real token flow, stock serving and revenue still need verification |
-| Save and reload | Assignments use rack-name markers. The reserve and spent counters currently reset on reload or map change |
-| Native fourth mode, multiplayer and catalogue listing | A true native fourth mode is unresolved. Guest behaviour and approval for this gameplay build are not verified |
+| Save and reload | Assignments use rack-name markers. Reliable persistence still needs work: the reserve and spent counters currently reset on reload or map change |
+| Multiplayer and catalogue listing | The manifest is host-only. Multiplayer behaviour and approval for this gameplay build are not verified |
 
 The current Windows gameplay ZIP includes a DLL and requires code-change approval. It replaces the older read-only AI Token Diagnostics build under the same `PlatformProbe` ID. [How the two builds differ](docs/player-guide.md#older-diagnostics-builds)
 
