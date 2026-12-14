@@ -19,14 +19,15 @@ local function hud()
     return valid(h) and h or pc.MyHUD
   end
 end
-local gs,world,inventory,expires,frame,ownerMenu
+local gs,world,inventory,expires
+local priorSpend,priorTime
 local share,notice,picker,version=50,nil,nil,0
-local actions={}
 local page={order=2,title="AI Platform",first="Racks",second="Groups",glyph=0xE322,
   subtitle="Serving and rack assignments",headers=2,refresh=1500}
 local function reset()
-  gs,world,inventory,expires,frame,ownerMenu=nil,nil,nil,nil,nil,nil
-  share,notice,picker,actions=50,nil,nil,{}
+  gs,world,inventory,expires=nil,nil,nil,nil
+  share,notice,picker=50,nil,nil
+  priorSpend,priorTime=nil,nil
   version=version+1
 end
 DCT.on("map_loaded",reset)
@@ -60,7 +61,7 @@ end
 local function members(group)
   local list={}
   for _,r in ipairs(racks()) do
-    if current(r) and (group~=nil and r.RackGroup==group or group==nil and assign.read(r)~=nil) then
+    if current(r) and (group~=nil and r.RackGroup==group and assign.available(r) or group==nil and assign.read(r)~=nil) then
       list[#list+1]=r
     end
   end
@@ -126,37 +127,41 @@ local function choose(id)
   error("Model no longer available")
 end
 local function snapshot(data,selected)
-  local nextActions={}
   local result={supply={},drain={}}
   local function row(list,style,fn,title,...)
     local item={style=style,cells={title,...}}
-    if fn then item.key=title; nextActions[title]=fn end
+    if fn then
+      item.key=title
+      item.style="control"
+      item.onClick=function() run(fn) end
+    end
     list[#list+1]=item
   end
   local single,groups=result.supply,result.drain
   if not bridge.active() or not current(gs) then
-    actions={}
     row(single,"fault",nil,bridge.message)
     return result
-  end
-  local h=hud()
-  if valid(h) and valid(h.CompanyMenuWidget) and (not valid(frame) or not valid(ownerMenu)
-      or h.CompanyMenuWidget:GetAddress()~=ownerMenu:GetAddress()) then
-    ownerMenu=h.CompanyMenuWidget
-    frame=panel.frame(ownerMenu)
   end
   local list,active=models()
   local model="Choose trained model"
   for _,m in ipairs(list) do if m.id==active then model=m.name end end
   if selected.share then share=selected.share end
   local reserved,spent=bridge.read()
+  local now=os.time()
+  local paid="Sampling"
+  if priorTime and now>priorTime and now-priorTime<=5 and spent>=priorSpend then
+    paid=val((spent-priorSpend)/(now-priorTime)).." tok/s"
+  end
+  if now~=priorTime then priorSpend,priorTime=spent,now end
   local platform=gs.Platform
   local state=valid(platform) and platform.State
   local serving=state and val(state.ServedPerSecond) or "Unavailable"
-  local info=notice or (state and state.bFounded and "Select a row to make a change" or "Found your platform in the game to start serving")
-  local header=("%d assigned     %.0f reserved     %.0f spent     %s served/s"):format(selected.count,reserved,spent,serving)
+  local info=notice or (state and state.bFounded and "Select an idle rack or group to route its output." or "Found your platform in the game to start serving.")
+  notice=nil
   local function controls(rows)
-    row(rows,"section",nil,header)
+    row(rows,"heading",nil,"Production","Reserve","Spent","Paid / real sec","Game serving")
+    row(rows,"section",nil,("%d assigned racks with output"):format(selected.count),
+      ("%.0f tok"):format(reserved),("%.0f tok"):format(spent),paid,serving.." tok/s")
     row(rows,"detail",nil,info)
     row(rows,"stage",function() picker=picker~="model" and "model" or nil end,
       "Model    "..model,"","","",picker=="model" and "Back" or "Choose")
@@ -183,17 +188,17 @@ local function snapshot(data,selected)
   end
   controls(single)
   controls(groups)
-  if picker then actions=nextActions; return result end
+  if picker then return result end
   row(single,"heading",nil,"Rack","Group","Tokens/s","Workload","AI Platform")
   row(groups,"heading",nil,"Group","Racks","Assigned","Busy","AI Platform")
   local byGroup,ids={},{}
   for _,device in ipairs(data) do
-      local i,r,pct,free,mode,group,name=device.i,device.r,device.pct,device.free,device.mode,device.group,device.name
+      local r,pct,free,mode,group,name=device.r,device.pct,device.free,device.mode,device.group,device.name
       local target=r
-      row(single,pct and "section" or "stage",function() return toggle({target}) end,
-        ("R%d   %s"):format(i,name),tostring(group),device.rate,mode,
-        pct and "Release" or free and "Assign" or "Busy")
-      if type(group)=="number" then
+      row(single,"stage",(pct or free) and function() return toggle({target}) end or nil,
+        name,assign.group(group),device.rate,mode,
+        pct and "Release" or free and "Assign" or "Unavailable")
+      if type(group)=="number" and group>0 and device.available then
         if not byGroup[group] then
           byGroup[group]={count=0,busy=0,assigned=0}
           ids[#ids+1]=group
@@ -207,12 +212,11 @@ local function snapshot(data,selected)
   table.sort(ids)
   for _,id in ipairs(ids) do
     local key,g=id,byGroup[id]
-    row(groups,"stage",function() return toggle(members(key)) end,"Group "..id,
+    row(groups,"stage",function() return toggle(members(key)) end,assign.group(id),
       tostring(g.count),tostring(g.assigned),tostring(g.busy),g.assigned>0 and "Release" or "Assign")
   end
-  if #single==5 then row(single,"detail",nil,"Build a rack to supply the platform.") end
-  if #ids==0 then row(groups,"detail",nil,"No rack groups available.") end
-  actions=nextActions
+  if #single==6 then row(single,"detail",nil,"Build a rack to supply the platform.") end
+  if #ids==0 then row(groups,"detail",nil,"Give a producing rack a group letter in its server panel.") end
   return result
 end
 
@@ -231,14 +235,16 @@ local function render()
         if name=="" then name=try(function() return r.RackName:ToString() end) or "Rack" end
         local free=assign.eligible(r)
         local mode=({[0]="Projects",[1]="Mining",[2]="Cloud"})[r.RackMode] or "Busy"
+        local rate=r:GetTokensPerSecond()
         if free then mode="Idle" end
+        if rate<=0 then free=false; mode="No output" end
         if pct then
           mode=free and r.bAssignmentPinned and "Platform" or "Suspended"
-          selected.count=selected.count+1
+          if rate>0 then selected.count=selected.count+1 else mode="Paused" end
           selected.share=selected.share or pct
         end
-        data[#data+1]={i=i,r=r,pct=pct,free=free,mode=mode,group=r.RackGroup,name=name,
-          rate=val(r:GetTokensPerSecond())}
+        data[#data+1]={r=r,pct=pct,free=free,mode=mode,group=r.RackGroup,name=name,
+          rate=val(rate),available=rate>0 or pct~=nil}
       end
     end
     index=index+6
@@ -248,31 +254,35 @@ local function render()
   return step
 end
 
--- Read the displayed label, including when CDU owns the shared Company rail.
-local function clicked()
-  if not valid(frame) or not valid(frame.Pages) then return end
-  local h=hud()
-  if not valid(h) or not h:IsCompanyMenuOpen() then return end
-  local page=frame.Pages:GetActiveWidget()
-  if not valid(page) then return end
-  local toolbar,scroll=page:GetChildAt(0),page:GetChildAt(1)
-  if not valid(toolbar) or not valid(scroll) then return end
-  local first=toolbar:GetChildAt(0)
-  if not valid(first) or first:GetContent():GetText():ToString()~="Racks" then return end
-  for i=0,scroll:GetChildrenCount()-1 do
-    local entry=scroll:GetChildAt(i)
-    if valid(entry) and entry:IsHovered() then
-      local line=entry:GetContent():GetActiveWidget()
-      local caption=line:GetChildAt(0):GetText():ToString():gsub("^[+-]%s+","")
-      return actions[caption]
-    end
-  end
-end
-DCT.key("LEFT_MOUSE_BUTTON",function()
-  local fn=try(clicked)
-  if fn then run(fn) end
-end)
 page.render=render
 page.generation=function() return version end
 panel.start(page)
-require("rack_menu")(hud,current,run,toggle,members,assign,bridge)
+local function groups()
+  local seen,ids={},{}
+  for _,r in ipairs(racks()) do
+    if current(r) and assign.available(r) then
+      local id=r.RackGroup
+      if type(id)=="number" and id>0 and not seen[id] then
+        seen[id]=true
+        ids[#ids+1]=id
+      end
+    end
+  end
+  table.sort(ids)
+  return ids
+end
+local function platformControl(change)
+  local list,active=models()
+  local name,index="No model",0
+  for i,m in ipairs(list) do if m.id==active then name,index=m.name,i end end
+  if change=="model" then
+    assert(#list>0,"Train a model first.")
+    return choose(list[index%#list+1].id)
+  end
+  local assigned=members()
+  if assigned[1] then share=assign.read(assigned[1]) end
+  if change=="share" then return setShare(share>=100 and 0 or math.min(share+5,100)) end
+  local reserve,spent=bridge.read()
+  return name,share,("%.0f reserved   /   %.0f spent"):format(reserve,spent)
+end
+require("rack_menu")(hud,current,run,toggle,members,assign,bridge,groups,platformControl)

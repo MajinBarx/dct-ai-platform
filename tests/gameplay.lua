@@ -8,7 +8,7 @@ function pc:IsLocalController() return true end
 function pc:GetHUD() return hud end
 function hud:IsCompanyMenuOpen() return true end
 local inService=false
-function hud:IsRackServiceOpen() return inService end
+
 local world=object("World")
 function methods:GetWorld() return world end
 function FString(s) return {ToString=function() return s end} end
@@ -81,10 +81,10 @@ selectRow("Node1")
 assert(not racks[1].bAssignmentPinned and racks[1].CustomRackName:ToString()=="Node1")
 press(toolbar[2])
 racks[2].AssignedProjectId=7
-selectRow("Group 1")
+selectRow("Group A")
 assert(A.read(racks[1])==nil)
 racks[2].AssignedProjectId=-1
-selectRow("Group 1")
+selectRow("Group A")
 assert(A.read(racks[1])==25 and A.read(racks[2])==25 and A.read(racks[3])==nil)
 A.change({racks[1],racks[2]},100)
 assert(A.read(racks[1])==100 and A.read(racks[2])==100)
@@ -93,21 +93,57 @@ local reloaded=object("Rack")
 reloaded.CustomRackName=FString(racks[2].CustomRackName:ToString())
 local pct,pin,name=A.read(reloaded)
 assert(pct==25 and pin and name=="Node2")
-selectRow("Group 1")
+selectRow("Group A")
 assert(not racks[1].bAssignmentPinned and racks[2].bAssignmentPinned)
 local service=object("Service")
 service.WidgetTree={}
+function service:IsVisible() return inService end
 hud.RackServiceWidget=service
 for _,field in ipairs({"ModeSelector","GroupSelector"}) do
   local parent=object("VerticalBox")
   service[field]=object("Selector")
-  parent:add(service[field])
+  local overlay=object("Overlay")
+  parent:add(overlay)
+  overlay:add(service[field])
 end
 inService=true
 hooks["/Script/AITycoon.DCTHUD:OpenRackService"](nil,{get=function() return racks[1] end})
 timers[2]()
-press(service.ModeSelector.parent.children[2])
+local overlay=service.ModeSelector.parent
+local row=overlay.parent.children[2]
+assert(#overlay.children==1 and #row.children==2)
+press(row.children[1])
 assert(A.read(racks[1])==25)
-press(service.GroupSelector.parent.children[2])
+press(row.children[2])
 assert(A.read(racks[1])==nil)
-print("Simulated Company and service clicks, group rollback, model change, routing choices and saved label roundtrip passed.")
+inService=false
+local ops=object("AgentConsole")
+hud.AgentConsoleWidget=ops
+function ops:IsVisible() return true end
+ops.Pages=object("WidgetSwitcher")
+local compute=object("Compute")
+compute.GroupBox=object("GroupBox")
+local stack=object("VerticalBox")
+stack:add(compute.GroupBox)
+ops.Pages.active=compute
+timers[2]()
+local controls=stack.children[2].children
+press(controls[1])
+press(controls[2])
+assert(A.read(racks[3])==25 and A.read(racks[1])==nil)
+local platform=object("Platform")
+platform.PlatformCard=object("Card")
+platform.CapacitySection=object("Section")
+stack:add(platform.CapacitySection)
+ops.Pages.active=platform
+timers[2]()
+press(stack.children[4].children[1])
+assert(lab.ActiveModelId==1)
+press(stack.children[4].children[2])
+assert(A.read(racks[3])==30)
+ops.Pages.active=compute
+timers[2]()
+assert(#stack.children==4)
+racks[1].GetTokensPerSecond=function() return 0 end
+assert(not pcall(A.change,{racks[1]},50))
+print("Simulated Company, rack service, Compute groups, stock platform controls, rollback and saved label roundtrip passed.")

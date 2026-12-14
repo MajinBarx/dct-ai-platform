@@ -112,13 +112,23 @@ static bool supported() {
 static thread_local unsigned char snapshot[95];
 static thread_local size_t digit;
 #define ENTRY(name) extern "C" __declspec(dllexport) int name(void*)
+static bool supportedHost;
 ENTRY(ai_bind) {
     static const bool ok=supported();
     if(!ok) return 0;
+    supportedHost=true;
     memcpy(snapshot,rackSite,33);
     memcpy(snapshot+33,platformSite,62);
     digit=0;
     return 1;
+}
+// Check the live instructions, since a ModKit sync can also apply the
+// unchanged on-disk templates before our mods_loaded handler runs.
+ENTRY(ai_active) {
+    auto image = reinterpret_cast<const unsigned char*>(GetModuleHandleW(nullptr));
+    if (!image || !supportedHost) return 0;
+    return !memcmp(image + 0x4DA3DBD, rackSite, 33) &&
+           !memcmp(image + 0x4DA3816, platformSite, 62);
 }
 ENTRY(ai_reset) { reserved=0; spent=0; return 0; }
 ENTRY(ai_stats) {

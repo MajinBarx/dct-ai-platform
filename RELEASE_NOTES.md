@@ -1,9 +1,7 @@
-AI Platform Control routes a chosen share of assigned rack production to a separate serving reserve.
+AI Platform Control checks both live routing patches and adds group controls to Agent Ops Compute.
 
-Experimental Windows build for DataCenter Tycoon 27358307. Use a disposable solo save. In-game validation and moderator review are pending.
+Experimental Windows build for DCT 27358307. Approve code changes and restart. Look for “Verified live rack split and platform payment instructions” in UE4SS.log before testing on a disposable solo save.
 
-Import the ZIP in DCT Launcher, approve code changes for PlatformProbe and restart. The included DLL replaces the platform payment path. With an empty reserve the platform cannot spend company tokens. Open Company > Systems > AI Platform to choose a trained model and assign idle racks or groups.
+Rack controls use their own row. The Company page separates reserve spending from the stock serving rate. Release old zero-output assignments individually. Install CDU Check 0.4.5 if using both mods.
 
-This replaces AI Token Diagnostics. Assignments use visible rack-name markers. Release racks before uninstalling to restore names and pins. The token reserve resets on map changes and reloads.
-
-[Setup and test instructions](https://github.com/jcodog/dct-ai-platform/blob/main/gameplay/README.md)
+In-game, multiplayer and moderator verification are pending.

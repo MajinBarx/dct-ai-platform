@@ -11,6 +11,14 @@ function M.read(r)
   if not pct or pct>100 then return nil,r.bAssignmentPinned,original end
   return pct,pin==":",name
 end
+function M.group(id)
+  if not id or id==0 then return "Ungrouped" end
+  return "Group "..(id>=1 and id<=26 and string.char(64+id) or tostring(id))
+end
+function M.available(r)
+  -- A zero rate alone cannot distinguish storage from disconnected compute.
+  return r:GetTokensPerSecond()>0 or M.read(r)~=nil
+end
 function M.eligible(r)
   return r.RackMode==0 and r.PendingRackMode==0 and r.AssignedProjectId==-1
 end
@@ -26,6 +34,7 @@ function M.change(list,pct)
     assert(r:IsValid(),"Rack removed. Refresh the list.")
     local old,pin,name=M.read(r)
     if pct~=nil then
+      assert(M.available(r),"No token output. Connect a producing rack first.")
       assert(M.eligible(r),"Clear active projects, Mining or Cloud and wait for mode changes first.")
     end
     if pct~=nil or old then
