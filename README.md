@@ -16,11 +16,11 @@ AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet 
 | Area | State |
 | --- | --- |
 | Four-choice selectors | The rack and Agent Ops > Compute group selectors offer AI Platform. Both still need a check in the game |
-| Independent fourth workload | Implemented in 0.4.0 as a real rack mode. A [lab test](docs/fourth-mode.md) confirmed the mode itself in the game: the rack runs, the company earns nothing from it, and it survives a reload. A first in-game test of 0.4.0 on 2026-12-14 confirmed the menus, the credits to the reserve and the restored reserve after a reload. Cloud contracts next to these racks are not tested yet |
+| Independent fourth workload | Implemented in 0.4.0 as a real rack mode. A [lab test](docs/fourth-mode.md) confirmed the mode itself in the game: the rack runs, the company earns nothing from it, and it survives a reload. A first in-game test of 0.4.0 on 2026-12-14 confirmed the menus, the credits to the reserve and the restored reserve after a reload. With 0.4.1, a Cloud contract took another rack and left the AI Platform racks alone |
 | Company > Systems > AI Platform and 0-100% split | Implemented. Starter-room empty states, larger-save responsiveness and clean navigation are still open for live testing |
 | Model selection and serving | The selector changes the game’s active trained model. An observable change in serving under comparable conditions has not been verified |
 | Per-rack routing and separate platform spending | Implemented in a build-specific DLL; automated tests passed. Real token flow, stock serving and revenue still need verification |
-| Save and reload | The mode is saved by the game. The mod restores the share, the reserve and the spent counter, up to about 10 seconds behind the save. Mode and reserve were checked in the game, the restored share only offline |
+| Save and reload | The mode is saved by the game. The mod restores the share, the reserve and the spent counter, up to about 10 seconds behind the save. All of this was checked in the game |
 | Multiplayer and catalogue listing | The manifest is host-only. Multiplayer behaviour and approval for this gameplay build are not verified |
 
 The current Windows gameplay ZIP includes a DLL and requires DCT ModKit 0.5.0 and approval for both its code changes and its DLL. It replaces the older read-only AI Token Diagnostics build under the same `PlatformProbe` ID. [How the two builds differ](docs/player-guide.md#older-diagnostics-builds)

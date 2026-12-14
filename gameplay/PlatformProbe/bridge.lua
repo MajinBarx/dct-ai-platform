@@ -71,6 +71,10 @@ local function bind()
   group=target
   DCT.log("platform.dll bound for build 27358307")
   M.message="Waiting for the host to load a save"
+  -- ModKit applies patches at the first map load it sees. A save opened right after the
+  -- start is read before that, and its platform racks would turn into Projects racks.
+  -- Later syncs keep these patches, or undo them for guests.
+  patches.sync(function(id) return id==DCT.mod.id end)
 end
 DCT.on("mods_loaded",function()
   local ok,err=pcall(bind)

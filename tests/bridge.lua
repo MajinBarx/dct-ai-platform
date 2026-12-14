@@ -15,6 +15,12 @@ os.time=function() return clock end
 package.loaded["dctmk.util"]={join=function(a,b) return a.."/"..b end,trim=function(s) return (s:gsub("^%s+",""):gsub("%s+$","")) end,
   read_file=function() return codeApproved and "Other\n PlatformProbe # yes\n" or "# PlatformProbe" end}
 local patches={mods_dir="mods",groups={}}
+local early=0
+function patches.sync(allow)
+  early=early+1
+  assert(allow("PlatformProbe") and not allow("Other"),"only this mod may be applied early")
+  for i,item in ipairs(patches.groups[1].items) do assert(item.replace==hex(i,SITES[i][1]),"the DLL bytes must be in place first") end
+end
 package.loaded["dctmk.patches"]=patches
 local handlers,logs,warnings={},{},{}
 DCT={mod={id="PlatformProbe",dir="mods/PlatformProbe"},has_authority=function() return true end,
@@ -65,9 +71,11 @@ bindAnswer="90\n90\n"
 b,g=load()
 assert(inert(g) and b.message:find("Unexpected"))
 
+assert(early==0,"nothing may be applied without both approvals")
 bindAnswer=bound()
 warnings={}
 b,g=load()
+assert(early==1)
 assert(g.items[1].replace==hex(1,25) and g.items[2].replace==hex(2,62) and g.items[8].replace==hex(8,1) and not b.active())
 apply(g)
 assert(not b.active() and not b.active() and #warnings==1 and b.message:find("mismatch"))

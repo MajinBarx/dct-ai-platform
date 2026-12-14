@@ -1,5 +1,9 @@
 # AI Platform Control changelog
 
+## 0.4.2
+
+- Fixed: AI Platform racks could turn into Projects racks when a save was opened right after the game started. The code changes are now active before a save can load.
+
 ## 0.4.1
 
 - Fixed: rack names got another "AI 050" with every reload. The game removes [ ] and % from names on load, so the mod no longer keeps anything in them. Rename affected racks once.

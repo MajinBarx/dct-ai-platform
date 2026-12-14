@@ -1,6 +1,6 @@
 # Roadmap and acceptance checks
 
-The 0.4.1 experimental build is a test candidate. Passing simulated and packaging checks does not establish in-game behaviour.
+The 0.4.2 experimental build is a test candidate. Passing simulated and packaging checks does not establish in-game behaviour.
 
 1. **Deliver the fourth workload.** AI Platform must be a separate workload in the rack Mode and Agent Ops > Compute group selectors, with one control in each place. It must not remain a Projects alias or run alongside another workload on the same rack. Verify mixed groups, active-job transitions, cancellation and clean return to the stock modes. Built in 0.4.0 as a rack mode of its own, see [how it works](fourth-mode.md). The finished mod still has to pass these checks in the game, also with Cloud contracts running.
 2. **Reconcile real tokens.** On a disposable save, assign one of two working racks. With other credit sources controlled, reconcile eligible production against company credits, reserve change and cumulative platform spend at 0%, 25% and 100%. Disconnect the assigned rack: new reserve credits must stop, though the platform can spend existing reserves. Reconnect, repeat with a group, and check unassigned output, bonuses and refunds are untouched.

@@ -44,7 +44,7 @@ Rack names cannot carry mod data. On load the game removes characters such as `[
 | `0x4D460BE` | Cloud's rack list skips racks in mode 3 or switching to it |
 | `0x4DA3816` | The platform pays from the mod's reserve |
 
-All eight belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes, and keeps the share next to the reserve in `_PlatformProbe_reserve.txt`.
+The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All eight belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes, and keeps the share next to the reserve in `_PlatformProbe_reserve.txt`.
 
 ## Still unknown
 
