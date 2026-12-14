@@ -16,7 +16,7 @@ The goal is to make AI Platform an independent fourth workload alongside Mining,
 - Keep the game's normal customer demand growth, even past that ceiling. Show demand, available capacity and actual serving separately. When demand exceeds capacity, show the shortfall and prompt the player to assign more racks. Do not clamp displayed demand to capacity, or quietly borrow capacity from unassigned racks.
 - Use only as much assigned capacity as current demand needs. Unneeded racks stay assigned but idle and generate no tokens. At zero demand all assigned racks idle; as demand rises, available racks resume work. Apply the configured token split only to actual eligible production, never to idle or theoretical capacity. Unused capacity is not a token surplus to waste, bank or credit to the company.
 
-State in 0.7.6: only assigned, running racks set the capacity, and nothing is borrowed from other racks or from the company. Unused output is neither stored nor credited. Still open: spare racks keep running instead of idling, the game limits its users to the capacity, and the page does not show a shortfall. There is no token split any more, because a rack works either for the company or for the platform.
+State in the 0.3.0 experimental build: only assigned, running racks set the capacity, and nothing is borrowed from other racks or from the company. Unused output is neither stored nor credited. Still open: spare racks keep running instead of idling, the game limits its users to the capacity, and the page does not show a shortfall. There is no token split any more, because a rack works either for the company or for the platform.
 
 ## Token rules
 
@@ -24,7 +24,7 @@ A rack works either for the company or for the platform. All tokens of AI Platfo
 
 ## Models, saves and the Systems page
 
-The game picks the platform's model itself (`0x4D931C0`): the own model with the highest quality, never the starter model. The active model (`ServerSetActiveModel`) only decides what new projects run on. Since 0.7.6 a code change at `0x4D9323B` asks `platform.dll` first, so the player can pick any model. The save has no place for that, so `DCTMods/_PlatformProbe_models.txt` keeps it. Its key is made from the first own model, whose random luck value differs in every playthrough.
+The game picks the platform's model itself (`0x4D931C0`): the own model with the highest quality, never the starter model. The active model (`ServerSetActiveModel`) only decides what new projects run on. In 0.3.0 a code change at `0x4D9323B` asks `platform.dll` first, so the player can pick any model. The save has no place for that, so `DCTMods/_PlatformProbe_models.txt` keeps it. Its key is made from the first own model, whose random luck value differs in every playthrough.
 
 Assignments should survive a reload. There are no stored tokens to save.
 

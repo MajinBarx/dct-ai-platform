@@ -11,14 +11,14 @@ Use a disposable solo save. The current experimental Windows gameplay build targ
 
 All tokens of an AI Platform rack go to the platform, none go directly to the company. The other racks work for the company as before. There is no reserve: what customers do not need right now is lost. The platform's capacity always equals the output of these racks, and the platform section in Agent Ops shows that value without the slider. After you remove the mod, set it again. If **Unused** stays high, switch a rack back to Projects. If customers need more than the racks supply, assign another one. If routing is unavailable, do not treat the stock controls as proof that the mod is working.
 
-## Update from 0.3.0 or 0.4.0
+## Update from a build that marked rack names
 
-Those versions wrote a label into the rack name, and the game damages it on load. A rack can now be called `AI 050 Node` or `AI 050 AI 050 Node`. Rename it in its rack menu. Racks assigned with 0.3.0 are pinned Projects racks: unpin them and set their mode to AI Platform.
+Earlier builds wrote a label into the rack name, and the game damages it on load. A rack can now be called `AI 050 Node` or `AI 050 AI 050 Node`. Rename it in its rack menu. If an earlier build left racks pinned in Projects, unpin them and set their mode to AI Platform.
 
 ## Remove the mod
 
 1. Load every save that uses the mod. Open Company > Systems > AI Platform and select **Release all**. Save the game.
-2. Close the game, then disable or remove the mod. Delete its lines from `DCTMods/dll_mods.txt` and `DCTMods/code_patches.txt`. Also delete `DCTMods/_PlatformProbe_models.txt`. Versions before 0.6.0 also left `DCTMods/_PlatformProbe_reserve.txt`, which you can delete.
+2. Close the game, then disable or remove the mod. Delete its lines from `DCTMods/dll_mods.txt` and `DCTMods/code_patches.txt`. Also delete `DCTMods/_PlatformProbe_models.txt`. Earlier development builds may also have left `DCTMods/_PlatformProbe_reserve.txt`, which you can delete.
 
 If the mod is already gone, or off after a game update, the racks work as normal Projects racks. To use them for AI Platform again, set their mode again. Without the mod the platform pays from company tokens again.
 

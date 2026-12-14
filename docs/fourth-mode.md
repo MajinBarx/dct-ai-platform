@@ -32,7 +32,7 @@ The rack stores its mode as one byte: Projects 0, Mining 1, Cloud 2. The mod use
 
 The game loads the rack as an idle Projects rack. The save stays usable, but the AI Platform assignment is gone once it is saved again. The same happens if the patches are not active, for example after a game update. Such racks have to be set to AI Platform again.
 
-Rack names cannot carry mod data. On load the game removes characters such as `[`, `]` and `%` from them (`0x4E5DE40`). 0.3.0 and 0.4.0 kept a percentage there, so a reload broke their labels.
+Rack names cannot carry mod data. On load the game removes characters such as `[`, `]` and `%` from them (`0x4E5DE40`). Earlier fork test builds kept a percentage there, so a reload broke their labels.
 
 ## What the mod changes
 

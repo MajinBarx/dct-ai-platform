@@ -1,79 +1,89 @@
 # AI Platform Control changelog
 
-## 0.7.6
+## 0.3.0
+
+- Adds a native fourth rack mode, capacity from assigned racks, and a model choice that survives restart.
+- Assigned racks route all output to the platform; there is no percentage split or reserve in this experimental build.
+- Spare-rack idling and reporting demand above capacity are still open.
+
+### Fork development history
+
+The entries below use the contributor's test-build numbers, not upstream release versions.
+
+#### Fork 0.7.6
 
 - You can pick the model your AI platform runs on: use the arrows in the Model tile of Company > Systems > AI Platform. Every trained model and the starter model can be chosen. A weaker model brings fewer users and less money.
 - The best model stays the default, and a better one takes over by itself. If you pick another one, it stays until you change it, also after loading. The model for new projects is not touched.
 - Fixed the text in the Assign and Release buttons, which sat in the top left corner.
 - One more code change, and a new platform.dll: it needs a new line in `DCTMods/dll_mods.txt`.
 
-## 0.7.5
+#### Fork 0.7.5
 
 - Company > Systems > AI Platform now looks like the game's own pages: tiles for rack output, used and unused tokens and the model, then one card for racks and one for rack groups side by side. Every entry has its own Assign or Release button.
 - The entry in the side bar uses the game's blue marker instead of yellow text. Leaving the page gives the game's entry its own colours back.
 - Colours and sizes come from the game's style through the ModKit's `DCT.ui`, with built-in values for a ModKit without it.
 - platform.dll is unchanged, so its approval stays valid.
 
-## 0.7.4
+#### Fork 0.7.4
 
 - Removed the model choice from Company > Systems > AI Platform. It never changed the platform: the game always serves it with your best own model, and the choice only set the model for new projects. The page now shows the model the platform really uses.
 - platform.dll is unchanged, so its approval stays valid.
 
-## 0.7.3
+#### Fork 0.7.3
 
 - The rack menu uses the game's own mode selector, with AI Platform as a fourth choice. The mod's four buttons are gone.
 - The capacity is no longer greyed out when no rack works on Projects, and the slider's track is really hidden.
 - Three new code changes and a new platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
 
-## 0.7.2
+#### Fork 0.7.2
 
 - Agent Ops > Compute shows the game's own group list again. Its mode selector has AI Platform as a fourth choice, and it no longer counts AI Platform racks as Cloud.
 - Removed the mod's model and output bar from Agent Ops > AI platform. Both are still in Company > Systems > AI Platform.
 - The capacity is the game's own value in its usual place. Its "% of production" note is hidden, because it left out the platform racks.
 - Four new code changes and a new platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
 
-## 0.7.1
+#### Fork 0.7.1
 
 - The platform section in Agent Ops shows the capacity as a number where the slider used to be, for example "258 tok/s".
 
-## 0.7.0
+#### Fork 0.7.0
 
 - The platform's capacity now always equals the output of its racks, and the game's capacity slider is hidden. Its limit counted only Projects racks, so a platform could be stuck at 0 and lose all its users.
 - New platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
 
-## 0.6.0
+#### Fork 0.6.0
 
 - The platform has no reserve any more. It uses what its racks produce right now, and unused output is lost. Tokens saved up with older versions are not used.
 - The AI Platform page shows what the racks supply, what customers use and what is unused.
 - The mod no longer writes DCTMods/_PlatformProbe_reserve.txt. You can delete the file.
 - New platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
 
-## 0.5.1
+#### Fork 0.5.1
 
 - Needs ModKit 0.5.2. Older versions can start timers while this mod applies its code changes, and both would use ModKit's patch helper at once.
 
-## 0.5.0
+#### Fork 0.5.0
 
 - AI Platform racks now give all their tokens to the platform and none directly to the company. The percentage setting is gone.
 - New platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
 
-## 0.4.2
+#### Fork 0.4.2
 
 - Fixed: AI Platform racks could turn into Projects racks when a save was opened right after the game started. The code changes are now active before a save can load.
 
-## 0.4.1
+#### Fork 0.4.1
 
 - Fixed: rack names got another "AI 050" with every reload. The game removes [ ] and % from names on load, so the mod no longer keeps anything in them. Rename affected racks once.
 - The share applies to all AI Platform racks and is restored with the reserve.
 - New platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
 
-## 0.4.0
+#### Fork 0.4.0
 
 - AI Platform is now a real fourth rack mode instead of a pinned, idle Projects rack. Racks switch directly from Projects, Mining or Cloud, and finish a running project first.
 - Cloud contracts no longer take AI Platform racks.
 - New code changes and a new platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
 
-## 0.3.0
+#### Fork 0.3.0
 
 - The reserve and spent counters survive saving, loading and restarts.
 - Fixed the rack menu on build 27358307 ("Unsupported mode layout: GridPanel"). A failed layout no longer builds new widgets twice per second.
