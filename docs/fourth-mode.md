@@ -1,6 +1,16 @@
 # Can AI Platform be a real fourth rack mode?
 
-**Probably yes.** The game code was read (Steam build 27358307, EXE SHA-256 `950cd3bc…8140`) and no blocker was found. Only one step has been run in the game: a [lab test](../lab/README.md#fourthmodetest) showed that the game accepts mode 3 on a running rack; tokens and reloading are still open, and 0.3.0 still uses the workaround with labelled, pinned Projects racks.
+**Yes, the core works.** The game code was read (Steam build 27358307, EXE SHA-256 `950cd3bc…8140`), and a [lab test](../lab/README.md#fourthmodetest) with one rack confirmed the main points in the game on 2026-12-14. The finished feature does not exist yet: 0.3.0 still uses the workaround with labelled, pinned Projects racks.
+
+## Results in the game
+
+| Check | Result |
+| --- | --- |
+| Rack accepts mode 3 and keeps running | Yes, output stayed at 128.80 tokens/s |
+| Company stops earning from it | Yes, +391/s in Projects, +256/s in mode 3 with three racks of 128.80/s each |
+| Mode survives saving and loading | Yes, with the patches active |
+| Rack menu | Stays usable, but the Mode field is empty |
+| Same save without the mod | Not tested yet |
 
 The rack stores its mode as one byte: Projects 0, Mining 1, Cloud 2. The idea is to use 3 for AI Platform. All addresses below are relative to the image base.
 
@@ -10,7 +20,7 @@ The rack stores its mode as one byte: Projects 0, Mining 1, Cloud 2. The idea is
 | --- | --- | --- |
 | Changing the mode | The request check (`0x4FA6630`) and the setter (`0x4FC4240`) refuse values above 2 | Needs a patch |
 | Loading a save | `0x4FB7D50` replaces a mode above 2 with Projects and ignores a pending mode above 2 | Needs a patch |
-| Saving | `0x4FAA450` copies the byte into the save data, but the file stores it as an enum name such as `EDCTRackMode::Projects` | **Open.** There is no name for 3 in the game code, so the reload has to be tested |
+| Saving | `0x4FAA450` copies the byte into the save data, but the file stores it as an enum name such as `EDCTRackMode::Projects` | Works. Mode 3 is stored as `EDCTRackMode::EDCTRackMode_MAX`, the automatic end marker of the list. If the game ever adds a fourth mode of its own, this has to be checked again |
 | Projects | Project code asks "is the mode 0?" (`0x4D15580`). The production tick (`0x4DA3B80`) only collects such racks, and leaving mode 0 clears the assigned project | The rack takes no projects and earns the company nothing |
 | Mining | The mining tick code read here only accepts mode 1 | Not affected |
 | Rack output | The mode only selects an accelerator bonus (`0x4D51F80`). Unknown values get the Projects base value | Output is still calculated |
@@ -39,7 +49,7 @@ The game loads the rack as an idle Projects rack. The save stays usable, but the
 
 ## Still unknown
 
-- Game screens: at least the compute counters (`0x52A08F0`) count mode 3 as Cloud, and the mode name falls back to a default. Not every screen was read.
+- Game screens: at least the compute counters (`0x52A08F0`) count mode 3 as Cloud, and the Mode field in the rack menu is empty. Not every screen was read.
 - Multiplayer: whether the value 3 reaches clients correctly was not checked.
 - Every address depends on the game build and must be checked again after an update.
 
