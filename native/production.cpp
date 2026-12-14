@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <cwchar>
 
@@ -43,7 +45,21 @@ extern "C" int64_t serve(int64_t requested) {
     return paid;
 }
 
+// "<reserve> <spent>" from an earlier checkpoint. Added, not assigned: racks may
+// already have produced between the load and this call.
+static bool restore(const char* text) {
+    const double limit = 9007199254740992.0;
+    char *next, *end;
+    double tokens = strtod(text, &next), paid = strtod(next, &end);
+    if (next == text || end == next || *end || !(tokens >= 0 && tokens < limit) || !(paid >= 0 && paid < limit))
+        return false;
+    reserved += tokens;
+    spent += int64_t(paid);
+    return true;
+}
+
 #ifdef ACCOUNTING_TEST
+#undef NDEBUG
 #include <cassert>
 extern "C" void testRack(float,float,const char*,char*);
 extern "C" int64_t testPlatform(int64_t);
@@ -76,6 +92,11 @@ int main() {
     assert(testPlatform(1)==0);
     testRack(42,1,rack,projects);
     assert(testPlatform(15)==15 && testPlatform(100)==27 && testPlatform(1)==0);
+    reserved=3;spent=2;
+    for(auto bad:{"","5","5 x","-1 0","0 -1","nan 0","inf 0","1e300 0","1 2 3"}) assert(!restore(bad));
+    assert(reserved==3 && spent==2);
+    assert(restore("100.5 40") && reserved==103.5 && spent==42);
+    assert(testPlatform(1000)==103 && spent==145);
 }
 #else
 #define WIN32_LEAN_AND_MEAN
@@ -107,40 +128,38 @@ static bool supported() {
                            reinterpret_cast<LPCWSTR>(rackSite),&owner);
 }
 
-// UE4SS embeds Lua without exporting its C API. Return the last N arguments
-// from a fixed 16-value Lua stack to transfer one hex digit without file I/O.
-static thread_local unsigned char snapshot[95];
-static thread_local size_t digit;
-#define ENTRY(name) extern "C" __declspec(dllexport) int name(void*)
+// Called through DCT.dll: one text in, one text out. nullptr means refused.
+#define ENTRY(name) extern "C" __declspec(dllexport) const char* name(const char* text)
 static bool supportedHost;
+
+// The two replacement byte strings for ModKit's patch entries, one per line.
 ENTRY(ai_bind) {
     static const bool ok=supported();
-    if(!ok) return 0;
+    if(!ok) return nullptr;
     supportedHost=true;
-    memcpy(snapshot,rackSite,33);
-    memcpy(snapshot+33,platformSite,62);
-    digit=0;
-    return 1;
+    static char hex[(33+62)*3+1];
+    char* out=hex;
+    auto write=[&](const unsigned char* site,int size) {
+        for(int i=0;i<size;++i) out+=snprintf(out,4,"%02X%c",site[i],i+1<size?' ':'\n');
+    };
+    write(rackSite,33);
+    write(platformSite,62);
+    return hex;
 }
+
 // Check the live instructions, since a ModKit sync can also apply the
 // unchanged on-disk templates before our mods_loaded handler runs.
-ENTRY(ai_active) {
+static bool active() {
     auto image = reinterpret_cast<const unsigned char*>(GetModuleHandleW(nullptr));
-    if (!image || !supportedHost) return 0;
-    return !memcmp(image + 0x4DA3DBD, rackSite, 33) &&
+    return image && supportedHost && !memcmp(image + 0x4DA3DBD, rackSite, 33) &&
            !memcmp(image + 0x4DA3816, platformSite, 62);
 }
-ENTRY(ai_reset) { reserved=0; spent=0; return 0; }
-ENTRY(ai_stats) {
-    auto tokens=int64_t(reserved);
-    memcpy(snapshot,&tokens,8);
-    memcpy(snapshot+8,&spent,8);
-    digit=0;
-    return 0;
+// "<live 0|1> <reserve> <spent>"
+ENTRY(ai_state) {
+    static char out[96];
+    snprintf(out,sizeof out,"%d %.3f %lld",active(),reserved,static_cast<long long>(spent));
+    return out;
 }
-ENTRY(ai_digit) {
-    if(digit>=190) return 0;
-    auto i=digit++;
-    return 1+((snapshot[i/2] >> (i%2 ? 0 : 4)) & 15);
-}
+ENTRY(ai_reset) { reserved=0; spent=0; return ""; }
+ENTRY(ai_restore) { return restore(text) ? "" : nullptr; }
 #endif

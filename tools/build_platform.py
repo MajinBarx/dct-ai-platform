@@ -68,5 +68,7 @@ def build(root):
             if test:
                 commands.append(r".\accounting.exe")
         (work / "compile.cmd").write_text("@echo off\n" + "\n".join(c+" || exit /b 1" for c in commands))
-        subprocess.run(["cmd.exe", "/d", "/c", "compile.cmd"], cwd=work, check=True)
+        # An explicit path also works with NoDefaultCurrentDirectoryInExePath set.
+        subprocess.run(["cmd.exe", "/d", "/c", r".\compile.cmd"], cwd=work, check=True)
+        print(f"MSVC toolset {version}")
         return (work / "platform.dll").read_bytes(), data

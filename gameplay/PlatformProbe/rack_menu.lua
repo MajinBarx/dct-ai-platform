@@ -74,6 +74,16 @@ return function(hud,current,run,modes,bridge,groups,platform)
       s:SetLayout(slot.LayoutData)
       s:SetAutoSize(slot.bAutoSize)
       s:SetZOrder(slot.ZOrder)
+    elseif is("GridPanel") then
+      -- Share the cell. Only one of the two is visible at a time.
+      local s=host:AddChildToGrid(line,slot.Row,slot.Column)
+      local p=slot.Padding
+      s:SetRowSpan(slot.RowSpan)
+      s:SetColumnSpan(slot.ColumnSpan)
+      s:SetLayer(slot.Layer)
+      s:SetPadding({Left=p.Left,Right=p.Right,Top=p.Top,Bottom=p.Bottom})
+      s:SetHorizontalAlignment(slot.HorizontalAlignment)
+      s:SetVerticalAlignment(slot.VerticalAlignment)
     elseif is("Overlay") or is("VerticalBox") or is("HorizontalBox") then
       local function layout(w)
         local t=w.Slot
@@ -191,6 +201,8 @@ return function(hud,current,run,modes,bridge,groups,platform)
     end
     local v=cache[key]
     if not v or not same(v.page,page) or not same(v.owner,owner) then
+      -- Remember a failed attempt too, or every refresh would build new widgets.
+      cache[key]={page=page,owner=owner,buttons={}}
       v=mount(page,owner,kind)
       cache[key]=v
     end

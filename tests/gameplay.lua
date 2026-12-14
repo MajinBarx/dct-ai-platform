@@ -4,6 +4,7 @@ package.path=dir.."/?.lua;PlatformProbe/?.lua;"..package.path
 local object,methods,root,pc,hud,timers,events,open=assert(loadfile("tests/panel.lua"))("gameplay")
 local clicks,hooks={},{}
 function methods:GetContent() return self.content end
+function methods:GetFullName() return self.kind end
 function pc:IsLocalController() return true end
 function pc:GetHUD() return hud end
 function hud:IsCompanyMenuOpen() return true end
@@ -58,9 +59,14 @@ DCT.hook=function(name,fn) hooks[name]=fn end
 DCT.key=function(_,fn) clicks[#clicks+1]=fn end
 DCT.warn=function(fmt,err) if not tostring(err):find("Clear active") then error(err) end end
 local enabled=true
-package.loaded.bridge={active=function() return enabled end,read=function() return 500,100 end}
+package.loaded.bridge={active=function() return enabled end,read=function() return 500,100,os.time() end}
+local reserveRestarts=0
+package.loaded.reserve=function(_,gameState)
+  return function() reserveRestarts=reserveRestarts+1; assert(gameState()==nil) end
+end
 dofile(dir.."/main.lua")
 events.game_ready(state)
+assert(reserveRestarts==1)
 local function tick()
   for i=1,28 do timers[1]() end
 end
@@ -106,6 +112,15 @@ selectRow("Group A")
 assert(A.read(racks[1])==25 and A.read(racks[2])==25 and A.read(racks[3])==nil)
 A.change({racks[1],racks[2]},100)
 assert(A.read(racks[1])==100 and A.read(racks[2])==100)
+A.change({racks[1],racks[2]},nil)
+racks[2].bAssignmentPinned=true
+selectRow("Group A")
+selectRow("Release all racks")
+assert(A.read(racks[1])==nil and A.read(racks[2])==nil and racks[2].bAssignmentPinned)
+for _,entry in ipairs(rows) do
+  assert(entry.visibility==1 or entry.content.active.children[1].text~="Release all racks")
+end
+selectRow("Group A")
 A.change({racks[1],racks[2]},25)
 local reloaded=object("Rack")
 reloaded.CustomRackName=FString(racks[2].CustomRackName:ToString())
@@ -150,6 +165,46 @@ complete()
 assert(A.read(racks[1])==25)
 press(row[1])
 assert(A.read(racks[1])==nil)
+-- Game build 27358307 places the rack selector in a grid.
+local grid=object("GridPanel")
+function grid:AddChildToGrid(w,r,c) self:add(w); w.Slot=object("GridSlot"); w.Slot.Row,w.Slot.Column=r,c; return w.Slot end
+for _,name in ipairs({"RowSpan","ColumnSpan","Layer"}) do
+  methods["Set"..name]=function(self,value) self[name]=value end
+end
+local second=object("Service")
+second.WidgetTree={}
+function second:IsVisible() return true end
+second.ModeSelector=object("Selector")
+second.ModeSelector.Slot={Row=2,Column=1,RowSpan=1,ColumnSpan=3,Layer=4,
+  Padding={Left=1,Right=2,Top=3,Bottom=4},HorizontalAlignment=0,VerticalAlignment=2}
+grid:add(second.ModeSelector)
+hud.RackServiceWidget=second
+timers[2]()
+local cell=grid.children[2]
+assert(second.ModeSelector.visibility==1 and cell.visibility==0 and #cell.children[1].children==4)
+assert(cell.Slot.Row==2 and cell.Slot.Column==1 and cell.Slot.ColumnSpan==3 and cell.Slot.Layer==4)
+press(cell.children[1].children[4])
+assert(A.read(racks[1])==25)
+press(cell.children[1].children[1])
+assert(A.read(racks[1])==nil)
+-- An unknown layout is reported once and must not build widgets on every refresh.
+local third=object("Service")
+third.WidgetTree={}
+function third:IsVisible() return true end
+third.ModeSelector=object("Selector")
+local unknown=object("WrapBox")
+unknown:add(third.ModeSelector)
+hud.RackServiceWidget=third
+local warnings,construct,built=0,StaticConstructObject,0
+local stockWarn=DCT.warn
+DCT.warn=function(_,err) assert(err:find("Unsupported mode layout")); warnings=warnings+1 end
+StaticConstructObject=function(...) built=built+1; return construct(...) end
+timers[2]()
+local first=built
+for i=1,5 do timers[2]() end
+assert(warnings==1 and first>0 and built==first and third.ModeSelector.visibility~=1)
+StaticConstructObject,DCT.warn=construct,stockWarn
+hud.RackServiceWidget=service
 inService=false
 local ops=object("AgentConsole")
 hud.AgentConsoleWidget=ops

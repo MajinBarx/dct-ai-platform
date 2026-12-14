@@ -1,3 +1,13 @@
+# AI Platform Control changelog
+
+## 0.3.0
+
+- The reserve and spent counters survive saving, loading and restarts.
+- Fixed the rack menu on build 27358307 ("Unsupported mode layout: GridPanel"). A failed layout no longer builds new widgets twice per second.
+- platform.dll is loaded through DCT.dll and needs its line in DCTMods/dll_mods.txt. Needs ModKit 0.5.0.
+- New: release all racks at once.
+- Releases come from version tags, with checksums. `tools/pack.py --verify` compares a release with the source.
+
 ## 0.1.4
 
 The panel shows balance, observed rack production and the most recent trace. It does not route racks, change models or create a separate token pool.

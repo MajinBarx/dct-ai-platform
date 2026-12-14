@@ -22,6 +22,7 @@ end
 local gs,world,inventory,expires
 local priorSpend,priorTime
 local share,notice,picker,version=50,nil,nil,0
+local restartReserve
 local page={order=2,title="AI Platform",first="Racks",second="Groups",glyph=0xE322,
   subtitle="Serving and rack assignments",headers=2,refresh=1500}
 local function reset()
@@ -29,6 +30,7 @@ local function reset()
   share,notice,picker=50,nil,nil
   priorSpend,priorTime=nil,nil
   version=version+1
+  if restartReserve then restartReserve() end
 end
 DCT.on("map_loaded",reset)
 DCT.on("game_ready",function(state)
@@ -146,10 +148,9 @@ local function snapshot(data,selected)
   local model="Choose trained model"
   for _,m in ipairs(list) do if m.id==active then model=m.name end end
   if selected.share then share=selected.share end
-  local reserved,spent=bridge.read()
-  local now=os.time()
+  local reserved,spent,now=bridge.read()
   local paid="Sampling"
-  if priorTime and now>priorTime and now-priorTime<=5 and spent>=priorSpend then
+  if priorTime and now>priorTime and now-priorTime<=10 and spent>=priorSpend then
     paid=val((spent-priorSpend)/(now-priorTime)).." tok/s"
   end
   if now~=priorTime then priorSpend,priorTime=spent,now end
@@ -167,6 +168,11 @@ local function snapshot(data,selected)
       "Model    "..model,"","","",picker=="model" and "Back" or "Choose")
     row(rows,"stage",function() picker=picker~="split" and "split" or nil end,
       "Assigned production",share.."% AI",(100-share).."% company","",picker=="split" and "Back" or "Change")
+    if selected.assigned then
+      row(rows,"stage",function()
+        return "Released "..assign.change(members(),nil).." racks"
+      end,"Release all racks","","","","Release")
+    end
     if picker=="model" then
       if #list==0 then row(rows,"detail",nil,"Train a model in the model lab first.") end
       for _,m in ipairs(list) do
@@ -215,7 +221,7 @@ local function snapshot(data,selected)
     row(groups,"stage",function() return toggle(members(key)) end,assign.group(id),
       tostring(g.count),tostring(g.assigned),tostring(g.busy),g.assigned>0 and "Release" or "Assign")
   end
-  if #single==6 then row(single,"detail",nil,"Build a rack to supply the platform.") end
+  if #data==0 then row(single,"detail",nil,"Build a rack to supply the platform.") end
   if #ids==0 then row(groups,"detail",nil,"Give a producing rack a group letter in its server panel.") end
   return result
 end
@@ -239,6 +245,7 @@ local function render()
         if free then mode="Idle" end
         if rate<=0 then free=false; mode="No output" end
         if pct then
+          selected.assigned=true
           mode=free and r.bAssignmentPinned and "Platform" or "Suspended"
           if rate>0 then selected.count=selected.count+1 else mode="Paused" end
           selected.share=selected.share or pct
@@ -295,3 +302,6 @@ local function platformControl(change)
 end
 local modes=require("modes")(assign,current,player,groups,routingShare)
 require("rack_menu")(hud,current,run,modes,bridge,groups,platformControl)
+restartReserve=require("reserve")(bridge,function()
+  if current(gs) then return gs end
+end,function() return #members()>0 end)
