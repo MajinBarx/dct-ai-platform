@@ -91,6 +91,9 @@ root.Pages=object("WidgetSwitcher")
 local build=object("Build")
 root.Pages:add(build)
 root.Pages.active=build
+if ...=="gameplay" then
+  return object,methods,root,pc,hud,timers,events,function() open=true end
+end
 local module=dofile(arg[1].."/company_panel.lua")
 local actions=0
 local timerState=coroutine.running()

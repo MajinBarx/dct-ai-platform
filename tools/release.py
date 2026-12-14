@@ -7,8 +7,7 @@ import subprocess
 
 from pack import MOD, ROOT, pack, test_release_mode
 
-PLAYABLE = False
-MANIFEST = f"{MOD}/mod.json"
+MANIFEST = f"gameplay/{MOD}/mod.json"
 
 
 def run(*args, payload=None):
@@ -53,7 +52,7 @@ def main():
     test_release_mode()
     path = ROOT / MANIFEST
     info = json.loads(path.read_text(encoding="utf-8-sig"))
-    if not PLAYABLE or "diagnostic" in info["name"].lower():
+    if "diagnostic" in info["name"].lower():
         print("::notice::Diagnostics only. No tag, ZIP or public release.")
         return
     repo, head = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"]
@@ -74,8 +73,8 @@ def main():
     changed = info["version"] != version
     if changed:
         info["version"] = version
-        path.write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    pack(MOD, tag)
+        path.write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    pack(MOD, tag, gameplay=True)
     if changed:
         head = commit_version(repo, head, tag, path.read_bytes())
     run("gh", "release", "create", tag, f"dist/{tag}.zip", "--repo", repo,

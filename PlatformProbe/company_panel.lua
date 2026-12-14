@@ -567,4 +567,5 @@ function M.start(option)
     if not ok then warn(err) end
   end)
 end
+M.frame=frame
 return M

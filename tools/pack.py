@@ -36,8 +36,8 @@ def test_release_mode():
 
 
 
-def pack(mod, tag):
-    source = ROOT / mod
+def pack(mod, tag, gameplay=False):
+    source = (ROOT / "gameplay" if gameplay else ROOT) / mod
     manifest_path = source / "mod.json"
     if manifest_path.is_symlink():
         raise ValueError("the manifest must be a regular file")
@@ -67,6 +67,10 @@ def pack(mod, tag):
         raise ValueError("Lua entry point missing")
     out = ROOT / "dist" / f"{expected}.zip"
     out.parent.mkdir(exist_ok=True)
+    if gameplay:
+        from build_platform import build
+        files["company_panel.lua"] = release_source((ROOT / mod / "company_panel.lua").read_bytes())
+        files["platform.dll"], files["patches/production.json"] = build(ROOT)
     with zipfile.ZipFile(out, "w") as archive:
         for name, data in sorted(files.items()):
             entry = zipfile.ZipInfo(f"{mod}/{name}", (1980, 1, 1, 0, 0, 0))
@@ -81,10 +85,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--test-release-mode", action="store_true")
     parser.add_argument("--tag", help="refuse to package if this tag disagrees with mod.json")
+    parser.add_argument("--gameplay", action="store_true", help="experimental Windows build with native platform accounting")
     args = parser.parse_args()
     try:
         if args.test_release_mode:
             test_release_mode()
-        pack(MOD, args.tag)
+        pack(MOD, args.tag, args.gameplay)
     except (ValueError, OSError, zipfile.BadZipFile) as error:
         parser.exit(1, f"{error}\n")

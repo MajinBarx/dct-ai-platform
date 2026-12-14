@@ -1,0 +1,16 @@
+{
+  "patches": [
+    {
+      "name": "Split eligible rack output before company credit",
+      "find": "0F 5A C8 0F 57 C0 F3 41 0F 5A C2 F2 0F 59 C8 F2 41 0F 58 8D 68 01 00 00 F2 41 0F 11 8D 68 01 00 00",
+      "expect": "0F 5A C8 0F 57 C0 F3 41 0F 5A C2 F2 0F 59 C8 F2 41 0F 58 8D 68 01 00 00 F2 41 0F 11 8D 68 01 00 00",
+      "replace": "0F 5A C8 0F 57 C0 F3 41 0F 5A C2 F2 0F 59 C8 F2 41 0F 58 8D 68 01 00 00 F2 41 0F 11 8D 68 01 00 00"
+    },
+    {
+      "name": "Pay serving requests from assigned output",
+      "find": "49 8B 8F C0 04 00 00 49 8B 87 A8 04 00 00 48 85 C9 49 0F 48 CD 48 3B C1 48 0F 4C C8 48 85 C9 48 0F 4F F9 48 3B F7 48 0F 4C FE 48 85 FF 7E 30 48 8B D7 49 8B CF E8 A0 61 0C 00 84 C0 75 21",
+      "expect": "49 8B 8F C0 04 00 00 49 8B 87 A8 04 00 00 48 85 C9 49 0F 48 CD 48 3B C1 48 0F 4C C8 48 85 C9 48 0F 4F F9 48 3B F7 48 0F 4C FE 48 85 FF 7E 30 48 8B D7 49 8B CF E8 A0 61 0C 00 84 C0 75 21",
+      "replace": "49 8B 8F C0 04 00 00 49 8B 87 A8 04 00 00 48 85 C9 49 0F 48 CD 48 3B C1 48 0F 4C C8 48 85 C9 48 0F 4F F9 48 3B F7 48 0F 4C FE 48 85 FF 7E 30 48 8B D7 49 8B CF E8 A0 61 0C 00 84 C0 75 21"
+    }
+  ]
+}

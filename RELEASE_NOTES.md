@@ -1,5 +1,9 @@
-AI Token Diagnostics now reads company data from the ModKit timer to address the repeating Loading message.
+AI Platform Control routes a chosen share of assigned rack production to a separate serving reserve.
 
-Install both updated mods if you use CDU Check. The diagnostics page defaults to off. Enable it in launcher settings and restart the game, then open Company > Systems > AI Token Diagnostics. Select Credits to retry a failed read.
+Experimental Windows build for DataCenter Tycoon 27358307. Use a disposable solo save. In-game validation and moderator review are pending.
 
-Ctrl+F2 and Trace share one read-only recording. AddTokens reports a source category without a rack ID. Native credits may bypass the hook. In-game testing and moderator review are pending.
+Import the ZIP in DCT Launcher, approve code changes for PlatformProbe and restart. The included DLL replaces the platform payment path. With an empty reserve the platform cannot spend company tokens. Open Company > Systems > AI Platform to choose a trained model and assign idle racks or groups.
+
+This replaces AI Token Diagnostics. Assignments use visible rack-name markers. Release racks before uninstalling to restore names and pins. The token reserve resets on map changes and reloads.
+
+[Setup and test instructions](https://github.com/jcodog/dct-ai-platform/blob/main/gameplay/README.md)

@@ -13,15 +13,15 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Check version selection and release safeguards
-        run: python3 -B tools/test_release.py
-      - name: Version, package and publish playable builds
+        run: python -B tools/test_release.py
+      - name: Build, test and publish experimental AI Platform prerelease
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -B tools/release.py
+        run: python -B tools/release.py
