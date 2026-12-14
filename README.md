@@ -18,7 +18,7 @@ AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet 
 | Four-choice selectors | The game's own mode selectors in the rack menu and in Agent Ops > Compute have AI Platform as a fourth choice. Both still need a check in the game |
 | Independent fourth workload | Implemented in 0.4.0 as a real rack mode. A [lab test](docs/fourth-mode.md) confirmed the mode itself in the game: the rack runs, the company earns nothing from it, and it survives a reload. A first in-game test of 0.4.0 on 2026-12-14 confirmed the menus, the token credits and the mode after a reload. With 0.4.1, a Cloud contract took another rack and left the AI Platform racks alone |
 | Company > Systems > AI Platform | Implemented. Starter-room empty states, larger-save responsiveness and clean navigation are still open for live testing |
-| Model selection and serving | The game always serves the platform with the best own model. With the mod the player can pick another one. Not tested in game yet |
+| Model selection and serving | The game always serves the platform with the best own model. With the mod the player can pick another one. In game, the choice was applied, stored and kept after a restart. Its effect on revenue has not been measured yet |
 | Per-rack routing and separate platform spending | Implemented in a build-specific DLL; automated tests passed. Real token flow, stock serving and revenue still need verification |
 | Save and reload | The game saves the mode with each rack. The mod itself saves nothing |
 | Multiplayer and catalogue listing | The manifest is host-only. Multiplayer behaviour and approval for this gameplay build are not verified |
