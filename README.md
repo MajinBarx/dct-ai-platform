@@ -23,6 +23,6 @@ AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet 
 | Save and reload | The mode is saved by the game. The mod restores the reserve and the spent counter, up to about 10 seconds behind the save. All of this was checked in the game |
 | Multiplayer and catalogue listing | The manifest is host-only. Multiplayer behaviour and approval for this gameplay build are not verified |
 
-The current Windows gameplay ZIP includes a DLL and requires DCT ModKit 0.5.0 and approval for both its code changes and its DLL. It replaces the older read-only AI Token Diagnostics build under the same `PlatformProbe` ID. [How the two builds differ](docs/player-guide.md#older-diagnostics-builds)
+The current Windows gameplay ZIP includes a DLL and requires DCT ModKit 0.5.2 and approval for both its code changes and its DLL. It replaces the older read-only AI Token Diagnostics build under the same `PlatformProbe` ID. [How the two builds differ](docs/player-guide.md#older-diagnostics-builds)
 
 Both projects are experimental. A published ZIP and passing automated tests do not mean that the gameplay, performance or multiplayer checks have passed. GitHub releases are separate from DCT Launcher catalogue approval.

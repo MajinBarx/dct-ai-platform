@@ -1,5 +1,9 @@
 # AI Platform Control changelog
 
+## 0.5.1
+
+- Needs ModKit 0.5.2. Older versions can start timers while this mod applies its code changes, and both would use ModKit's patch helper at once.
+
 ## 0.5.0
 
 - AI Platform racks now give all their tokens to the platform and none directly to the company. The percentage setting is gone.

@@ -73,6 +73,7 @@ local function bind()
   M.message="Waiting for the host to load a save"
   -- ModKit applies patches at the first map load it sees. A save opened right after the
   -- start is read before that, and its platform racks would turn into Projects racks.
+  -- Safe here since ModKit 0.5.2, which starts no timers before all mods are loaded.
   -- Later syncs keep these patches, or undo them for guests.
   patches.sync(function(id) return id==DCT.mod.id end)
 end
