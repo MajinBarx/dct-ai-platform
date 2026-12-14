@@ -22,7 +22,7 @@ end
 local gs,world,inventory,expires
 local priorSpend,priorTime
 local share,notice,picker,version=50,nil,nil,0
-local restartReserve
+local restartReserve,modes
 local page={order=2,title="AI Platform",first="Racks",second="Groups",glyph=0xE322,
   subtitle="Serving and rack assignments",headers=2,refresh=1500}
 local function reset()
@@ -63,7 +63,7 @@ end
 local function members(group)
   local list={}
   for _,r in ipairs(racks()) do
-    if current(r) and (group~=nil and r.RackGroup==group and assign.available(r) or group==nil and assign.read(r)~=nil) then
+    if current(r) and (group~=nil and r.RackGroup==group and assign.available(r) or group==nil and assign.assigned(r)) then
       list[#list+1]=r
     end
   end
@@ -82,24 +82,30 @@ local function run(fn)
   page.refresh=25
   return ok,notice
 end
+local function routingShare()
+  for _,r in ipairs(members()) do
+    local pct=assign.read(r)
+    if pct then share=pct; break end
+  end
+  return share
+end
 local function toggle(list)
   assert(#list>0,"No racks in this group")
   local release=false
   for _,r in ipairs(list) do
     assert(current(r),"Rack no longer available")
-    if assign.read(r)~=nil then release=true end
+    if assign.assigned(r) then release=true end
   end
-  local pct
-  if not release then
-    local existing=members()
-    if existing[1] then share=assign.read(existing[1]) end
-    pct=share
+  if release then return "Released "..modes.release(list).." racks" end
+  for _,r in ipairs(list) do
+    assert(assign.eligible(r),"Clear active projects, Mining or Cloud and wait for mode changes first.")
   end
-  local n=assign.change(list,pct)
-  return (release and "Released " or "Assigned ")..n.." racks"
+  local n=modes.assign(list)
+  assert(n>0,"The game refused AI Platform.")
+  return "Assigned "..n.." racks"
 end
 local function setShare(pct)
-  assign.change(members(),pct)
+  assign.label(members(),pct)
   share,picker=pct,nil
   return ("Platform %d%%    Company %d%%"):format(share,100-share)
 end
@@ -170,7 +176,7 @@ local function snapshot(data,selected)
       "Assigned production",share.."% AI",(100-share).."% company","",picker=="split" and "Back" or "Change")
     if selected.assigned then
       row(rows,"stage",function()
-        return "Released "..assign.change(members(),nil).." racks"
+        return "Released "..modes.release(members()).." racks"
       end,"Release all racks","","","","Release")
     end
     if picker=="model" then
@@ -199,11 +205,11 @@ local function snapshot(data,selected)
   row(groups,"heading",nil,"Group","Racks","Assigned","Busy","AI Platform")
   local byGroup,ids={},{}
   for _,device in ipairs(data) do
-      local r,pct,free,mode,group,name=device.r,device.pct,device.free,device.mode,device.group,device.name
+      local r,free,mode,group,name=device.r,device.free,device.mode,device.group,device.name
       local target=r
-      row(single,"stage",(pct or free) and function() return toggle({target}) end or nil,
+      row(single,"stage",(device.assigned or free) and function() return toggle({target}) end or nil,
         name,assign.group(group),device.rate,mode,
-        pct and "Release" or free and "Assign" or "Unavailable")
+        device.assigned and "Release" or free and "Assign" or "Unavailable")
       if type(group)=="number" and group>0 and device.available then
         if not byGroup[group] then
           byGroup[group]={count=0,busy=0,assigned=0}
@@ -211,8 +217,8 @@ local function snapshot(data,selected)
         end
         local g=byGroup[group]
         g.count=g.count+1
-        if not free then g.busy=g.busy+1 end
-        if pct then g.assigned=g.assigned+1 end
+        if not free and not device.assigned then g.busy=g.busy+1 end
+        if device.assigned then g.assigned=g.assigned+1 end
       end
   end
   table.sort(ids)
@@ -243,15 +249,16 @@ local function render()
         local mode=({[0]="Projects",[1]="Mining",[2]="Cloud"})[r.RackMode] or "Busy"
         local rate=r:GetTokensPerSecond()
         if free then mode="Idle" end
+        local assigned=assign.assigned(r)
         if rate<=0 then free=false; mode="No output" end
-        if pct then
+        if assigned then
           selected.assigned=true
-          mode=free and r.bAssignmentPinned and "Platform" or "Suspended"
+          mode=r.RackMode==assign.MODE and "Platform" or "Project first"
           if rate>0 then selected.count=selected.count+1 else mode="Paused" end
           selected.share=selected.share or pct
         end
-        data[#data+1]={r=r,pct=pct,free=free,mode=mode,group=r.RackGroup,name=name,
-          rate=val(rate),available=rate>0 or pct~=nil}
+        data[#data+1]={r=r,assigned=assigned,free=free,mode=mode,group=r.RackGroup,name=name,
+          rate=val(rate),available=rate>0 or assigned}
       end
     end
     index=index+6
@@ -281,11 +288,6 @@ local function groups()
   table.sort(ids)
   return ids,byId
 end
-local function routingShare()
-  local existing=members()
-  if existing[1] then share=assign.read(existing[1]) end
-  return share
-end
 local function platformControl(change)
   local list,active=models()
   local name,index="No model",0
@@ -294,14 +296,33 @@ local function platformControl(change)
     assert(#list>0,"Train a model first.")
     return choose(list[index%#list+1].id)
   end
-  local assigned=members()
-  if assigned[1] then share=assign.read(assigned[1]) end
+  routingShare()
   if change=="share" then return setShare(share>=100 and 0 or math.min(share+5,100)) end
   local reserve,spent=bridge.read()
   return name,share,("%.0f reserved   /   %.0f spent"):format(reserve,spent)
 end
-local modes=require("modes")(assign,current,player,groups,routingShare)
+modes=require("modes")(assign,current,player,groups,routingShare)
 require("rack_menu")(hud,current,run,modes,bridge,groups,platformControl)
 restartReserve=require("reserve")(bridge,function()
   if current(gs) then return gs end
 end,function() return #members()>0 end)
+
+-- Walk over all racks in small steps. A normal save is covered within a few seconds.
+local nextRack,restored,repairFailed=1,0,false
+DCT.every(500,function()
+  if not current(gs) or not bridge.active() then nextRack=1; return end
+  local list=racks()
+  local ok,err=pcall(function()
+    for i=nextRack,math.min(nextRack+7,#list) do
+      nextRack=i+1
+      if current(list[i]) and modes.repair(list[i]) then restored=restored+1 end
+    end
+  end)
+  if not ok and not repairFailed then
+    repairFailed=true
+    DCT.warn("Rack assignments could not be checked: %s",tostring(err))
+  end
+  if nextRack<=#list then return end
+  nextRack=1
+  if restored>0 then DCT.log("Moved %d labelled racks to AI Platform",restored); restored=0 end
+end)

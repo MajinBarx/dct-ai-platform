@@ -6,7 +6,7 @@ The goal is to make AI Platform an independent fourth workload alongside Mining,
 
 - Offer one selector for all four workloads on a rack and in Agent Ops > Compute for a group. A rack should not appear assigned to another workload at the same time. Clear conflicts with active stock work and show pending transitions rather than claiming a rack was switched early.
 - Let players choose a trained model and set the share of assigned production routed to the platform. Show assigned racks, configured split, reserve, spending and real serving performance.
-- Keep assignments across model switches and save reloads without silently changing unrelated racks. The experimental build presents AI Platform as a mod-defined choice backed by pinned, idle Projects racks and visible rack-name markers. That workaround is not the finished fourth workload.
+- Keep assignments across model switches and save reloads without silently changing unrelated racks. Since 0.4.0 AI Platform is a real rack mode. See [how it works](fourth-mode.md).
 
 ## Token rules
 

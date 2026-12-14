@@ -1,35 +1,80 @@
-; Win64, DCT build 27358307 only. Both sites already reserve shadow space.
+; Win64, DCT build 27358307 only. Every site replaces a stock call, so shadow
+; space and stack alignment are already in place.
 ; ModKit matches the original instructions and owns apply and rollback.
-extern contribute:proc
+extern collect:proc
+extern takesProjects:proc
+extern servesCloud:proc
 extern serve:proc
-public rackSite, platformSite
+public collectSite, platformSite, projectsSite, cloudSite
 .code
-ifdef ACCOUNTING_TEST
-; Exercise the actual register handoff with isolated fixture buffers.
-testRack proc
-    push rbx
-    push r13
-    sub rsp,56
-    movdqu [rsp+32],xmm10
-    movaps xmm10,xmm1
-    mov rbx,r8
-    mov r13,r9
-endif
-rackSite label byte
-    movaps xmm1, xmm10
-    mov r8, rbx
-    mov r9, r13
-    mov rax, offset contribute
-    call rax
-    db (33 - ($ - rackSite)) dup (90h)
+; The two writes belong to the replaced instructions.
+collectEntry proc
+    mov dword ptr [rbp+9Ch],80h
+    mov dword ptr [rbp+0A0h],-1
+    movaps xmm2,xmm10
+    movzx r9d,sil
+    jmp collect
+collectEntry endp
+projectsEntry proc
+    mov rcx,rsi
+    jmp takesProjects
+projectsEntry endp
+cloudEntry proc
+    mov rcx,rbx
+    jmp servesCloud
+cloudEntry endp
 
 ifdef ACCOUNTING_TEST
+; Exercise the actual register handoff with isolated fixture buffers.
+; testCollect(projects, array, seconds, paused, frame)
+testCollect proc
+    push rbp
+    push rsi
+    push rdi
+    sub rsp,48
+    movdqu [rsp+32],xmm10
+    movaps xmm10,xmm2
+    mov rsi,r9
+    mov rbp,[rsp+112]
+endif
+collectSite label byte
+    mov rax, offset collectEntry
+    call rax
+    db (25 - ($ - collectSite)) dup (90h)
+ifdef ACCOUNTING_TEST
     movdqu xmm10,[rsp+32]
-    add rsp,56
-    pop r13
+    add rsp,48
+    pop rdi
+    pop rsi
+    pop rbp
+    ret
+testCollect endp
+testProjects proc
+    push rsi
+    sub rsp,32
+    mov rsi,rcx
+endif
+projectsSite label byte
+    mov rax, offset projectsEntry
+    call rax
+ifdef ACCOUNTING_TEST
+    add rsp,32
+    pop rsi
+    ret
+testProjects endp
+testCloud proc
+    push rbx
+    sub rsp,32
+    mov rbx,rcx
+endif
+cloudSite label byte
+    mov rax, offset cloudEntry
+    call rax
+ifdef ACCOUNTING_TEST
+    add rsp,32
     pop rbx
     ret
-testRack endp
+testCloud endp
 testPlatform proc
     push rsi
     push rdi

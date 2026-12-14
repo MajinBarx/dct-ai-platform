@@ -4,24 +4,25 @@ Use a disposable solo save. The current experimental Windows gameplay build targ
 
 1. Back up your saves and close the game. Import the newest `PlatformProbe-v<version>.zip` from [GitHub Releases](https://github.com/jcodog/dct-ai-platform/releases) into DCT Launcher. This replaces AI Token Diagnostics. The DLL is already bundled.
 2. Enable the mod and approve its code changes in the launcher. Then approve the DLL: copy the line `PlatformProbe@...` from UE4SS.log, or from the `.sha256` file of the release, into `DCTMods/dll_mods.txt`. Create that file if it does not exist. The line is only valid for this exact DLL, so a later version may need a new one. Restart the game. Open Company > Systems > AI Platform, choose a trained model, then set **Assigned production**.
-3. Assign an idle rack or group there, or use **AI Platform** in the rack **Mode** or **Agent Ops > Compute** selector. The rack **Group** control still handles membership. Clear active projects first; switches from Mining or Cloud can wait for the stock transition. Pick a stock mode to cancel or release an assignment.
-4. Run the platform with customer demand. Compare reserve credits, spending and game serving. The log message `Verified live rack split and platform payment instructions` is a readiness check, not proof of correct accounting on your save.
+3. Assign an idle rack or group there, or use **AI Platform** in the rack **Mode** or **Agent Ops > Compute** selector. The rack **Group** control still handles membership. A rack finishes its running project before it switches. Pick a stock mode to cancel or release an assignment.
+4. Run the platform with customer demand. Compare reserve credits, spending and game serving. The log message `Verified live rack mode, token split and platform payment instructions` is a readiness check, not proof of correct accounting on your save.
 
-Keep the visible AI markers on assigned rack names. The reserve and spending totals are restored when you load a save. If routing is unavailable, do not treat the stock controls or a rising balance as proof that the mod is working.
+The AI label in a rack name stores its share. If you rename the rack, the mod adds the label again. The reserve and spending totals are restored when you load a save. If routing is unavailable, do not treat the stock controls or a rising balance as proof that the mod is working.
 
 ## Remove the mod
 
 1. Load every save that uses the mod. Open Company > Systems > AI Platform and select **Release all racks**. This restores the original names and pins. Save the game.
 2. Close the game, then disable or remove the mod. Delete its lines from `DCTMods/dll_mods.txt` and `DCTMods/code_patches.txt`, and `DCTMods/_PlatformProbe_reserve.txt` if you don't need the reserve any more.
 
-If the mod is already gone, or off after a game update, the racks still work as normal Projects racks. They keep the label and stay pinned. You can rename them in the game. To restore names and pins exactly, install the mod again and use step 1. Without the mod the platform pays from company tokens again.
+If the mod is already gone, or off after a game update, the racks work as normal Projects racks. They keep the label, and you can rename them in the game. Racks that still have the label return to AI Platform when the mod is active again. To restore names and pins exactly, install the mod again and use step 1. Without the mod the platform pays from company tokens again.
 
 ## Limits
 
 - Only game build 27358307. On any other build the DLL refuses to start and the game code stays unchanged.
 - Solo play or the host. Guests and dedicated co-op tests are still open.
-- Ctrl+F7 in ModKit turns routing off until the next restart.
-- The game itself still sees an assigned rack as an idle, pinned Projects rack.
+- Ctrl+F7 in ModKit turns the code changes off until the next restart. Until then, AI Platform racks produce for nobody.
+- Some game screens know only three modes. The rack counters in Agent Ops > Compute can count AI Platform racks as Cloud.
+- You cannot use an AI Platform rack for Cloud contracts. Switch its mode first.
 
 ## Older diagnostics builds
 

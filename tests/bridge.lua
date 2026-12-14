@@ -1,7 +1,13 @@
 -- Both approvals, the ModKit patch group and the live check, with a simulated DLL.
 package.path="gameplay/PlatformProbe/?.lua;"..package.path
 local function hex(n,size) return (("%02X "):format(n):rep(size):gsub(" $","")) end
-local codeApproved,dllReason,bindAnswer=false,"not approved",hex(1,33).."\n"..hex(2,62).."\n"
+local SITES={{25,0},{62,0},{12,6},{12,10},{1,2},{1,1},{1,3},{1,3}}
+local function bound()
+  local lines={}
+  for i,site in ipairs(SITES) do lines[i]=hex(i,site[1]).."\n" end
+  return table.concat(lines)
+end
+local codeApproved,dllReason,bindAnswer=false,"not approved",bound()
 local calls,answer={},"0 0.000 0"
 local clock=1000
 local realTime=os.time
@@ -25,8 +31,12 @@ DCT={mod={id="PlatformProbe",dir="mods/PlatformProbe"},has_authority=function() 
     end}
   end}
 local function load()
-  local function item(size) local b=hex(0x90,size); return {offset=0,find=b,expect=b,replace=b} end
-  patches.groups={{mod="PlatformProbe",file="production.json",state="loaded",items={item(33),item(62)}}}
+  local items={}
+  for i,site in ipairs(SITES) do
+    local bytes=hex(0x90,site[1])
+    items[i]={offset=site[2],find=(hex(0xCC,site[2]).." "..bytes.." CC"):gsub("^ ",""),expect=bytes,replace=bytes}
+  end
+  patches.groups={{mod="PlatformProbe",file="production.json",state="loaded",items=items}}
   package.loaded.bridge=nil
   local b=require("bridge")
   handlers.mods_loaded()
@@ -55,10 +65,10 @@ bindAnswer="90\n90\n"
 b,g=load()
 assert(inert(g) and b.message:find("Unexpected"))
 
-bindAnswer=hex(1,33).."\n"..hex(2,62).."\n"
+bindAnswer=bound()
 warnings={}
 b,g=load()
-assert(g.items[1].replace==hex(1,33) and g.items[2].replace==hex(2,62) and not b.active())
+assert(g.items[1].replace==hex(1,25) and g.items[2].replace==hex(2,62) and g.items[8].replace==hex(8,1) and not b.active())
 apply(g)
 assert(not b.active() and not b.active() and #warnings==1 and b.message:find("mismatch"))
 answer="1 12.500 7"
@@ -74,7 +84,7 @@ b.restore(1234.5678,99)
 assert(calls[3][1]=="ai_restore" and calls[3][2]=="1234.568 99")
 b.read()
 assert(#calls==4,"a restore must drop the cached state")
-g.items[2].active=false
+g.items[8].active=false
 assert(not b.active())
 os.time=realTime
 print("Approval, inert patches, live check and DLL call cache checks passed.")

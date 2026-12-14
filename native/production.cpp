@@ -15,26 +15,62 @@ template<class T> static T readField(const char* object, size_t offset) {
     return value;
 }
 
-// Host save stores the percentage and previous pin in the rack's custom label.
-// The stock loop has already checked power, working state, connectivity and TPS.
-extern "C" void contribute(float rate, float seconds, const char* rack, char* projects) {
-    double credit = double(rate) * seconds;
-    if (readField<int>(rack, 0x4b4) == -1 && rack[0x4b8] &&
-        rack[0x5d2] == 0 && rack[0x5d3] == 0 && credit > 0 && std::isfinite(credit)) {
-        auto s = readField<const wchar_t*>(rack, 0x3b0);
-        if (s && readField<int>(rack, 0x3b8) >= 11 && !wcsncmp(s,L"[AI",3) && (s[3]==L' ' || s[3]==L':') &&
-            s[4]>=48 && s[4]<=49 && s[5]>=48 && s[5]<=57 && s[6]>=48 && s[6]<=57 &&
-            s[7]=='%' && s[8]==']' && s[9]==' ') {
-            int pct = (s[4]-48)*100 + (s[5]-48)*10 + s[6]-48;
-            if (pct <= 100) {
-                double part = credit * (pct / 100.0);
-                reserved += part;
-                credit -= part;
-            }
-        }
+// Rack mode 3 is AI Platform. The game itself only knows 0 to 2.
+static const char PLATFORM_MODE = 3;
+static bool isPlatform(const char* rack) { return rack[0x5d2] == PLATFORM_MODE; }
+
+using RackCheck = bool (*)(const char*);
+static bool stockCheck(const char* rack, size_t slot) {
+    return readField<RackCheck>(readField<const char*>(rack, 0), slot)(rack);
+}
+
+// The share is part of the rack's saved name: "[AI 050%] Name". Without it the
+// rack works for the platform alone until the Lua side writes the name again.
+static double share(const char* rack) {
+    auto s = readField<const wchar_t*>(rack, 0x3b0);
+    if (s && readField<int>(rack, 0x3b8) >= 11 && !wcsncmp(s,L"[AI",3) && (s[3]==L' ' || s[3]==L':') &&
+        s[4]>=48 && s[4]<=49 && s[5]>=48 && s[5]<=57 && s[6]>=48 && s[6]<=57 &&
+        s[7]=='%' && s[8]==']' && s[9]==' ') {
+        int pct = (s[4]-48)*100 + (s[5]-48)*10 + s[6]-48;
+        if (pct <= 100) return pct / 100.0;
     }
-    auto total = readField<double>(projects,0x168) + credit;
+    return 1;
+}
+
+// The same conditions as for a Projects rack: powered, not broken, has output.
+static void contribute(const char* rack, char* projects, float seconds) {
+    if (!rack[0x4b0] || rack[0x5d0]) return;
+    double credit = double(readField<float>(rack, 0x554)) * seconds;
+    if (!(credit > 0) || !std::isfinite(credit)) return;
+    double part = credit * share(rack);
+    reserved += part;
+    auto total = readField<double>(projects,0x168) + credit - part;
     memcpy(projects+0x168,&total,sizeof total);
+}
+
+// The production tick lists all Projects racks once. While it does, the same
+// walk over the racks also credits the platform racks, which the list leaves out.
+using ListRacks = void* (*)(char* projects, void* list);
+static ListRacks listRacks;
+static char* producing;
+static float tickSeconds;
+
+extern "C" void* collect(char* projects, void* list, float seconds, int paused) {
+    producing = paused || !(seconds > 0) ? nullptr : projects;
+    tickSeconds = seconds;
+    auto result = listRacks(projects, list);
+    producing = nullptr;
+    return result;
+}
+
+extern "C" bool takesProjects(const char* rack) {
+    if (producing && isPlatform(rack)) contribute(rack, producing, tickSeconds);
+    return stockCheck(rack, 0x778);
+}
+
+// Cloud's list of racks it may use. Includes racks about to become platform racks.
+extern "C" bool servesCloud(const char* rack) {
+    return !isPlatform(rack) && rack[0x5d3] != PLATFORM_MODE && stockCheck(rack, 0x7a0);
 }
 
 extern "C" int64_t serve(int64_t requested) {
@@ -61,36 +97,64 @@ static bool restore(const char* text) {
 #ifdef ACCOUNTING_TEST
 #undef NDEBUG
 #include <cassert>
-extern "C" void testRack(float,float,const char*,char*);
+extern "C" void* testCollect(char*,void*,float,int,char*);
+extern "C" bool testProjects(const char*);
+extern "C" bool testCloud(const char*);
 extern "C" int64_t testPlatform(int64_t);
+static char rack[0x710], projects[0x200], frame[0x100];
+static int list, listed;
+static void* fakeList(char* p, void* l) {
+    assert(p==projects && l==&list);
+    listed += testProjects(rack);
+    return l;
+}
+static void tick(float seconds, int paused=0) {
+    memset(frame,0,sizeof frame);
+    assert(testCollect(projects,&list,seconds,paused,frame)==&list);
+    assert(readField<int>(frame,0x9c)==0x80 && readField<int>(frame,0xa0)==-1 && !producing);
+}
+static double company() { return readField<double>(projects,0x168); }
+static void clear() { reserved=spent=0; listed=0; memset(projects,0,sizeof projects); }
 int main() {
-    char rack[0x710]{}, projects[0x200]{};
     wchar_t label[32];
     const wchar_t* ptr = label;
+    RackCheck table[0x100]{};
+    const RackCheck* vtable = table;
+    table[0x778/8] = [](const char* r) { return r[0x5d2]==0; };
+    table[0x7a0/8] = [](const char* r) { return r[1+0x700]==0; };
+    listRacks = fakeList;
+    memcpy(rack,&vtable,sizeof vtable);
     memcpy(rack+0x3b0,&ptr,sizeof ptr);
-    rack[0x3b8]=11;
-    memset(rack+0x4b4,255,4);
-    rack[0x4b8]=1;
+    rack[0x3b8]=11; rack[0x4b0]=1; rack[0x5d2]=rack[0x5d3]=3;
+    auto rate=[](float n) { memcpy(rack+0x554,&n,sizeof n); };
+    rate(100);
     for(int pct=0;pct<=100;++pct) {
-        swprintf(label,32,L"[AI:%03d%%] ",pct);
-        reserved=spent=0;
-        memset(projects,0,sizeof projects);
-        for(int i=0;i<8;++i) testRack(100,0.125f,rack,projects);
-        assert(std::abs(reserved-pct)<1e-10);
-        rack[0x4b8]=0;
-        testRack(100,1,rack,projects);
-        rack[0x4b8]=1;
-        assert(std::abs(readField<double>(projects,0x168)+reserved-200)<1e-10);
+        swprintf(label,32,pct%2?L"[AI:%03d%%] ":L"[AI %03d%%] ",pct);
+        clear();
+        for(int i=0;i<8;++i) tick(0.125f);
+        assert(std::abs(reserved-pct)<1e-10 && std::abs(company()+reserved-100)<1e-10 && !listed);
         testPlatform(17);testPlatform(100);
         assert(testPlatform(1)==0 && std::abs(spent+reserved-pct)<1e-10);
     }
-    rack[0x5d2]=2;testRack(100,1,rack,projects);
-    rack[0x5d2]=0;rack[0x4b4]=1;testRack(100,1,rack,projects);
-    assert(testPlatform(1)==0);
-    memset(rack+0x4b4,255,4);
-    testRack(0,10,rack,projects);
-    assert(testPlatform(1)==0);
-    testRack(42,1,rack,projects);
+    clear();
+    auto nothing=[] { return reserved==0 && company()==0; };
+    tick(1,1); assert(nothing());                       // paused by the game
+    tick(0); assert(nothing());
+    testProjects(rack); assert(nothing());              // other users of the rack list
+    rack[0x4b0]=0; tick(1); rack[0x4b0]=1; assert(nothing());
+    rack[0x5d0]=1; tick(1); rack[0x5d0]=0; assert(nothing());
+    rate(0); tick(1); rate(INFINITY); tick(1); rate(NAN); tick(1); rate(-5); tick(1); assert(nothing());
+    rate(100);
+    for(char mode=0;mode<3;++mode) { rack[0x5d2]=rack[0x5d3]=mode; tick(1); }
+    assert(nothing() && listed==1);                     // stock modes stay with the game
+    assert(testCloud(rack));
+    rack[0x5d3]=3; assert(!testCloud(rack));
+    rack[0x5d2]=3; assert(!testCloud(rack) && !testProjects(rack));
+    rack[0x5d2]=rack[0x5d3]=0; rack[0x701]=1; assert(!testCloud(rack) && testProjects(rack));
+    rack[0x701]=0; rack[0x5d2]=rack[0x5d3]=3;
+    wcscpy_s(label,L"Renamed rack");
+    rate(42); tick(1);
+    assert(reserved==42 && company()==0);
     assert(testPlatform(15)==15 && testPlatform(100)==27 && testPlatform(1)==0);
     reserved=3;spent=2;
     for(auto bad:{"","5","5 x","-1 0","0 -1","nan 0","inf 0","1e300 0","1 2 3"}) assert(!restore(bad));
@@ -104,7 +168,14 @@ int main() {
 #include <windows.h>
 #include <bcrypt.h>
 #pragma comment(lib,"bcrypt.lib")
-extern "C" const unsigned char rackSite[33], platformSite[62];
+extern "C" const unsigned char collectSite[25], platformSite[62], projectsSite[12], cloudSite[12];
+static const unsigned char limit[1] = {PLATFORM_MODE};
+// In the order of production.json.
+static const struct { const unsigned char* code; int size; size_t address; } sites[] = {
+    {collectSite, 25, 0x4DA3CDA}, {platformSite, 62, 0x4DA3816},
+    {projectsSite, 12, 0x4D8FED6}, {cloudSite, 12, 0x4D460BE},
+    {limit, 1, 0x4FB7F2B}, {limit, 1, 0x4FB806E}, {limit, 1, 0x4FA66A7}, {limit, 1, 0x4FC427E},
+};
 
 static bool supported() {
     wchar_t path[32768];
@@ -125,25 +196,23 @@ static bool supported() {
     HMODULE owner;
     return status==0 && !memcmp(hash,build,32) &&
         GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_PIN,
-                           reinterpret_cast<LPCWSTR>(rackSite),&owner);
+                           reinterpret_cast<LPCWSTR>(collectSite),&owner);
 }
 
 // Called through DCT.dll: one text in, one text out. nullptr means refused.
 #define ENTRY(name) extern "C" __declspec(dllexport) const char* name(const char* text)
 static bool supportedHost;
 
-// The two replacement byte strings for ModKit's patch entries, one per line.
+// The replacement byte strings for ModKit's patch entries, one per line.
 ENTRY(ai_bind) {
     static const bool ok=supported();
     if(!ok) return nullptr;
+    listRacks=reinterpret_cast<ListRacks>(reinterpret_cast<char*>(GetModuleHandleW(nullptr))+0x4D8FDF0);
     supportedHost=true;
-    static char hex[(33+62)*3+1];
+    static char hex[(25+62+12+12+4)*3+1];
     char* out=hex;
-    auto write=[&](const unsigned char* site,int size) {
-        for(int i=0;i<size;++i) out+=snprintf(out,4,"%02X%c",site[i],i+1<size?' ':'\n');
-    };
-    write(rackSite,33);
-    write(platformSite,62);
+    for(auto& site:sites)
+        for(int i=0;i<site.size;++i) out+=snprintf(out,4,"%02X%c",site.code[i],i+1<site.size?' ':'\n');
     return hex;
 }
 
@@ -151,8 +220,9 @@ ENTRY(ai_bind) {
 // unchanged on-disk templates before our mods_loaded handler runs.
 static bool active() {
     auto image = reinterpret_cast<const unsigned char*>(GetModuleHandleW(nullptr));
-    return image && supportedHost && !memcmp(image + 0x4DA3DBD, rackSite, 33) &&
-           !memcmp(image + 0x4DA3816, platformSite, 62);
+    if(!image || !supportedHost) return false;
+    for(auto& site:sites) if(memcmp(image+site.address,site.code,site.size)) return false;
+    return true;
 }
 // "<live 0|1> <reserve> <spent>"
 ENTRY(ai_state) {

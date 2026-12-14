@@ -189,7 +189,6 @@ return function(hud,current,run,modes,bridge,groups,platform)
     end
   end
   local function update()
-    if modes.pending() then modes.advance(bridge.active(),run) end
     local page,owner,kind=context()
     active=nil
     if kind~="rack" then target=nil end

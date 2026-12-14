@@ -1,5 +1,13 @@
 # AI Platform Control changelog
 
+## 0.4.0
+
+- AI Platform is now a real fourth rack mode instead of a pinned, idle Projects rack. Racks switch directly from Projects, Mining or Cloud, and finish a running project first.
+- Cloud contracts no longer take AI Platform racks.
+- Racks assigned with 0.3.0 move to the new mode by themselves, and so do labelled racks from saves that were opened without the mod.
+- Renaming an assigned rack no longer ends the assignment.
+- New code changes and a new platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
+
 ## 0.3.0
 
 - The reserve and spent counters survive saving, loading and restarts.

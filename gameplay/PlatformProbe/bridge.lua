@@ -3,7 +3,9 @@
 local patches=require("dctmk.patches")
 local util=require("dctmk.util")
 local M={message="Waiting for ModKit"}
-local SIZES={33,62}
+-- Size and offset of every entry in production.json. The first four call platform.dll,
+-- the others raise the highest rack mode the game accepts from 2 to 3.
+local SITES={{25,0},{62,0},{12,6},{12,10},{1,2},{1,1},{1,3},{1,3}}
 -- One DLL call takes several milliseconds, so one answer serves for two seconds.
 local KEEP=2
 local lib,prepared,group,state,confirmed
@@ -40,8 +42,9 @@ local function prepare()
   assert(answer,failure or "Unsupported executable. Requires DCT build 27358307.")
   local replacements={}
   for line in answer:gmatch("[^\n]+") do replacements[#replacements+1]=line end
-  for i,size in ipairs(SIZES) do
-    assert(replacements[i] and #replacements[i]==size*3-1,"Unexpected platform.dll answer")
+  assert(#replacements==#SITES,"Unexpected platform.dll answer")
+  for i,site in ipairs(SITES) do
+    assert(#replacements[i]==site[1]*3-1,"Unexpected platform.dll answer")
   end
   prepared=replacements
 end
@@ -56,14 +59,15 @@ local function bind()
   for _,g in ipairs(patches.groups) do
     if g.mod==DCT.mod.id and g.file=="production.json" then target=g end
   end
-  assert(target and target.state=="loaded" and #target.items==2,"Missing production patch group")
-  for i,size in ipairs(SIZES) do
+  assert(target and target.state=="loaded" and #target.items==#SITES,"Missing production patch group")
+  for i,site in ipairs(SITES) do
     local item=target.items[i]
-    assert(item.offset==0 and item.expect==item.find and item.expect==item.replace and #item.expect==size*3-1,
+    assert(item.offset==site[2] and item.expect==item.replace and #item.expect==site[1]*3-1 and
+      item.find:sub(site[2]*3+1,(site[2]+site[1])*3-1)==item.expect,
       "Unexpected platform patch layout")
   end
   call("ai_reset")
-  target.items[1].replace,target.items[2].replace=prepared[1],prepared[2]
+  for i,bytes in ipairs(prepared) do target.items[i].replace=bytes end
   group=target
   DCT.log("platform.dll bound for build 27358307")
   M.message="Waiting for the host to load a save"
@@ -85,7 +89,9 @@ end)
 function M.active()
   if not group then return false end
   if group.state=="failed" then M.message="ModKit rejected the production changes. Check UE4SS.log." end
-  if group.state~="active" or not group.items[1].active or not group.items[2].active then
+  local applied=group.state=="active"
+  for _,item in ipairs(group.items) do applied=applied and item.active end
+  if not applied then
     confirmed,state=nil,nil
     return false
   end
@@ -102,7 +108,7 @@ function M.active()
     confirmed=false
     return false
   end
-  if not confirmed then DCT.log("Verified live rack split and platform payment instructions") end
+  if not confirmed then DCT.log("Verified live rack mode, token split and platform payment instructions") end
   confirmed=true
   return true
 end
