@@ -81,15 +81,9 @@ def pack(mod, tag, gameplay=False):
     sums = [f"{hashlib.sha256(out.read_bytes()).hexdigest()}  {out.name}"]
     if gameplay:
         sums.append(f"{hashlib.sha256(files['dll/platform.dll']).hexdigest()}  {mod}/dll/platform.dll")
-        sums.append(f"# Line for DCTMods/dll_mods.txt: {approval(mod, files['dll/platform.dll'])}")
     (ROOT / "dist" / f"{expected}.sha256").write_text("\n".join(sums) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(sums))
     return files
-
-
-def approval(mod, dll):
-    """ModKit's checksum over the dll folder: name, size and content of every DLL."""
-    return f"{mod}@" + hashlib.sha256(f"platform.dll\n{len(dll)}\n".encode() + dll).hexdigest()
 
 
 def verify(published, files):

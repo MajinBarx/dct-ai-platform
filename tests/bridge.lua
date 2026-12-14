@@ -1,4 +1,4 @@
--- Both approvals, the ModKit patch group and the live check, with a simulated DLL.
+-- Code approval, the ModKit patch group and the live check, with a simulated DLL.
 package.path="gameplay/PlatformProbe/?.lua;"..package.path
 local function hex(n,size) return (("%02X "):format(n):rep(size):gsub(" $","")) end
 local SITES={{25,0},{62,0},{12,6},{12,10},{1,2},{1,1},{1,3},{1,3},{13,0},{53,0},{15,0},{1,0},{28,0},{1,0},{2,0},{39,0}}
@@ -60,9 +60,9 @@ local b,g=load()
 assert(inert(g) and not b.active() and b.message:find("Enable code changes"))
 codeApproved=true
 b,g=load()
-assert(inert(g) and b.message:find("dll_mods.txt",1,true))
+assert(inert(g) and b.message:find("platform.dll not loaded",1,true))
 apply(g)
-assert(not b.active(),"stock bytes without the approved DLL must not count as active")
+assert(not b.active(),"stock bytes without the loaded DLL must not count as active")
 dllReason="missing"
 b,g=load()
 assert(inert(g) and b.message:find("missing"))
@@ -73,7 +73,7 @@ bindAnswer="90\n90\n"
 b,g=load()
 assert(inert(g) and b.message:find("Unexpected"))
 
-assert(early==0,"nothing may be applied without both approvals")
+assert(early==0,"nothing may be applied without code approval and a working DLL")
 bindAnswer=bound()
 warnings={}
 b,g=load()

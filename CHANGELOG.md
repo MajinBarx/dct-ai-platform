@@ -1,5 +1,10 @@
 # AI Platform Control changelog
 
+## 0.3.2
+
+- Requires DCT ModKit 0.5.4 or newer. Enabled DLLs load automatically; code patches still require approval.
+- No gameplay changes.
+
 ## 0.3.1
 
 - Requires DCT ModKit 0.5.3 or newer. No gameplay changes.

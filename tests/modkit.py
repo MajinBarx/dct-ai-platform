@@ -13,14 +13,14 @@ import tempfile
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from pack import MOD, approval
+from pack import MOD
 
 RUN = Path(__file__).with_name("run.py")
 
 
 def check(work, name, files, expected, unexpected=()):
     mods = work / "DCTMods"
-    for file in ("code_patches.txt", "dll_mods.txt"):
+    for file in ("code_patches.txt",):
         (mods / file).write_text(files.get(file, ""), encoding="utf-8")
     subprocess.run([sys.executable, "-B", str(RUN), str(RUN.with_name("modkit.lua")).replace("\\", "/"),
                     (work / "Scripts").as_posix(), mods.as_posix()], check=True)
@@ -56,10 +56,9 @@ def main():
         with zipfile.ZipFile(package) as archive:
             archive.extractall(work / "DCTMods")
         dll = work / "DCTMods" / MOD / "dll/platform.dll"
-        line = approval(MOD, dll.read_bytes())
-        check(work, "nothing approved", {}, [line, f"loaded {MOD}"], ["ERROR"])
-        check(work, "only code patches", {"code_patches.txt": MOD}, [line, f"loaded {MOD}"], ["ERROR"])
-        check(work, "both approved, not the game", {"code_patches.txt": MOD, "dll_mods.txt": line},
+        check(work, "DLL loaded but code patches not approved", {},
+              ["dll/platform.dll loaded", f"loaded {MOD}"], ["Unsupported executable", "ERROR"])
+        check(work, "code patches approved, not the game", {"code_patches.txt": MOD},
               ["dll/platform.dll loaded", "Unsupported executable", f"loaded {MOD}"], ["ERROR"])
         exports(dll)
 

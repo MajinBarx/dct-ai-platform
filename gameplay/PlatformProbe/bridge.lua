@@ -1,5 +1,5 @@
--- The player approves two things: code patches and this exact DLL. ModKit owns
--- validation, activation and reversal of both. Disk replacements are inert.
+-- ModKit loads the DLL for enabled mods. The player still approves code patches.
+-- ModKit validates, activates and reverses the patches. Disk replacements are inert.
 local patches=require("dctmk.patches")
 local util=require("dctmk.util")
 local M={message="Waiting for ModKit"}
@@ -27,8 +27,6 @@ local function call(name,text)
 end
 
 local function prepare()
-  -- Ask for the DLL first: its line for dll_mods.txt is then in the log
-  -- even while code patches are still off.
   local reason
   lib,reason=DCT.dll("platform.dll")
   if not patchesApproved() then
@@ -36,9 +34,7 @@ local function prepare()
     return
   end
   if not lib then
-    M.message=reason=="not approved"
-      and "Approve platform.dll: copy its line from UE4SS.log to DCTMods/dll_mods.txt and restart."
-      or "platform.dll not loaded: "..tostring(reason)
+    M.message="platform.dll not loaded: "..tostring(reason or "check UE4SS.log")
     return
   end
   local answer,failure=lib.call("ai_bind")
