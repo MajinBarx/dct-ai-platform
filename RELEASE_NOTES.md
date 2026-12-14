@@ -1,6 +1,6 @@
-AI Platform is now a real fourth rack mode. Its racks work only for your platform.
+AI Platform Control 0.3.1 requires DCT ModKit 0.5.3 or newer. Gameplay is unchanged from 0.3.0.
 
-Experimental build for DataCenter Tycoon 27358307. Use a disposable solo save. Needs DCT ModKit 0.5.2 or newer.
+Experimental build for DataCenter Tycoon 27358307. Use a disposable solo save. Needs DCT ModKit 0.5.3 or newer.
 
 - Racks switch between Projects, Mining, Cloud and AI Platform. A running project is finished first.
 - All tokens of an AI Platform rack go to the platform, none go directly to the company. The percentage setting is gone.

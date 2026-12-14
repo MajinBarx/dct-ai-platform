@@ -1,5 +1,9 @@
 # AI Platform Control changelog
 
+## 0.3.1
+
+- Requires DCT ModKit 0.5.3 or newer. No gameplay changes.
+
 ## 0.3.0
 
 - Adds a native fourth rack mode, capacity from assigned racks, and a model choice that survives restart.
