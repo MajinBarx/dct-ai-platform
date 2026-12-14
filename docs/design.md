@@ -1,12 +1,12 @@
 # What AI Platform Control is meant to do
 
-The goal is to make AI Platform an independent fourth workload alongside Mining, Projects and Cloud. The game should treat a rack assigned to AI Platform as doing that work, not as an idle Projects rack with a different label. A platform should use only the production you assign to it, and model choice should change the work it serves.
+The goal is to make AI Platform an independent fourth workload alongside Mining, Projects and Cloud. The game should treat a rack assigned to AI Platform as doing that work, not as an idle Projects rack with a different label. A platform should use only the production you assign to it, and it runs on the best own model, as in the stock game.
 
 ## Workload assignment
 
 - Offer one selector for all four workloads on a rack and in Agent Ops > Compute for a group. A rack should not appear assigned to another workload at the same time. Clear conflicts with active stock work and show pending transitions rather than claiming a rack was switched early.
-- Let players choose a trained model. All tokens of an assigned rack go to the platform. Show assigned racks, their output, what is used and real serving performance.
-- Keep assignments across model switches and save reloads without silently changing unrelated racks. Since 0.4.0 AI Platform is a real rack mode. See [how it works](fourth-mode.md).
+- Show the model the platform runs on. All tokens of an assigned rack go to the platform. Show assigned racks, their output, what is used and real serving performance.
+- Keep assignments across save reloads without silently changing unrelated racks. Since 0.4.0 AI Platform is a real rack mode. See [how it works](fourth-mode.md).
 
 ## Token rules
 
@@ -14,8 +14,8 @@ A rack works either for the company or for the platform. All tokens of AI Platfo
 
 ## Models, saves and the Systems page
 
-Changing models should produce a measurable difference in serving, not just change the displayed name or stats. Use the stock simulation if it already produces that difference. Compare models with the same assigned racks and comparable demand, and compare rack output with game serving.
+The game picks the platform's model itself (`0x4D931C0`): the own model with the highest quality, never the starter model. The active model (`ServerSetActiveModel`) only decides what new projects run on. Until 0.7.3 the mod offered that setting as if it changed the platform. Now it only shows the model in use.
 
-Assignments and model selection should survive a reload. There are no stored tokens to save.
+Assignments should survive a reload. There are no stored tokens to save.
 
 Give AI Platform its own Company > Systems page. On a starter save with no trained model, no platform or no eligible racks, show what is missing and what the player can do next. When routing is unavailable, show why instead of hanging on Loading or repeating warnings. Opening, switching and scrolling the page should stay responsive on larger saves without background scans while it is hidden.

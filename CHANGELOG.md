@@ -1,5 +1,10 @@
 # AI Platform Control changelog
 
+## 0.7.4
+
+- Removed the model choice from Company > Systems > AI Platform. It never changed the platform: the game always serves it with your best own model, and the choice only set the model for new projects. The page now shows the model the platform really uses.
+- platform.dll is unchanged, so its approval stays valid.
+
 ## 0.7.3
 
 - The rack menu uses the game's own mode selector, with AI Platform as a fourth choice. The mod's four buttons are gone.

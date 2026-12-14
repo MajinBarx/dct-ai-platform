@@ -17,13 +17,15 @@ local lab=object("Lab")
 state.ModelLab=lab
 state.Platform=object("Platform")
 state.Platform.State={bFounded=true,ServedPerSecond=13}
-lab.ActiveModelId=1
+lab.ActiveModelId=0
+local qualities={9,2,3,3}
 lab.Models={ForEach=function(_,fn)
-  for id=1,2 do
-    fn(id,{get=function() return {Id=id,Name=FString("Model"..id),Quality=3,Speed=id} end})
+  -- The starter model has tier 0. The platform never uses it.
+  for id,quality in ipairs(qualities) do
+    fn(id,{get=function() return {Id=id-1,Tier=id-1,Name=FString("Model"..id-1),Quality=quality} end})
   end
 end}
-function pc:ServerSetActiveModel(id) lab.ActiveModelId=id end
+function pc:ServerSetActiveModel() error("the model for projects is not ours to change") end
 local racks={}
 for i=1,3 do
   local r=object("Rack")
@@ -101,9 +103,12 @@ end
 selectRow("Node1")
 assert(platform()=="1" and racks[1].RackMode==3)
 assert(not pcall(selectRow,"Assigned production"),"all output goes to the platform, there is nothing to set")
-selectRow("Model    Model1")
-selectRow("#2  Model2")
-assert(lab.ActiveModelId==2 and platform()=="1")
+selectRow("Model    Model2")
+assert(lab.ActiveModelId==0 and platform()=="1","the row only shows the model")
+qualities={9}
+for i=1,4 do tick() end
+selectRow("Model    None")
+selectRow("Train your own model")
 selectRow("Node1")
 assert(platform()=="" and racks[1].RackMode==0)
 press(toolbar[2])

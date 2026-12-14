@@ -20,13 +20,13 @@ local function hud()
   end
 end
 local gs,world,inventory,expires
-local notice,picker,version=nil,nil,0
+local notice,version=nil,0
 local modes
 local page={order=2,title="AI Platform",first="Racks",second="Groups",glyph=0xE322,
   subtitle="Serving and rack assignments",headers=2,refresh=1500}
 local function reset()
   gs,world,inventory,expires=nil,nil,nil,nil
-  notice,picker=nil,nil
+  notice=nil
   version=version+1
 end
 DCT.on("map_loaded",reset)
@@ -95,29 +95,17 @@ local function toggle(list)
   return "Assigned "..n.." racks"
 end
 local function val(n) return type(n)=="number" and ("%.1f"):format(n) or "Unavailable" end
-local function models()
+-- The game always serves the platform with the best own model: highest quality, and not
+-- the starter model, which has tier 0. The active model only matters for new projects.
+local function platformModel()
   local lab=gs.ModelLab
-  if not valid(lab) then return {},nil end
-  local list={}
+  if not valid(lab) then return end
+  local name,best
   lab.Models:ForEach(function(_,entry)
     local m=entry:get()
-    if type(m.Id)=="number" then
-      list[#list+1]={id=m.Id,name=m.Name:ToString(),quality=m.Quality,speed=m.Speed}
-    end
+    if m.Tier>0 and (not best or m.Quality>best) then name,best=m.Name:ToString(),m.Quality end
   end)
-  return list,lab.ActiveModelId
-end
-local function choose(id)
-  for _,model in ipairs(models()) do
-    if model.id==id then
-      local pc=player()
-      assert(current(pc),"No local controller")
-      pc:ServerSetActiveModel(id)
-      picker=nil
-      return "Requested "..model.name
-    end
-  end
-  error("Model no longer available")
+  return name
 end
 local function snapshot(data,selected)
   local result={supply={},drain={}}
@@ -135,9 +123,7 @@ local function snapshot(data,selected)
     row(single,"fault",nil,bridge.message)
     return result
   end
-  local list,active=models()
-  local model="Choose trained model"
-  for _,m in ipairs(list) do if m.id==active then model=m.name end end
+  local model=platformModel()
   local output=bridge.output()
   local platform=gs.Platform
   local state=valid(platform) and platform.State
@@ -151,25 +137,16 @@ local function snapshot(data,selected)
       val(output).." tok/s",val(used)..(used and " tok/s" or ""),
       used and val(math.max(0,output-used)).." tok/s" or "","")
     row(rows,"detail",nil,info)
-    row(rows,"stage",function() picker=picker~="model" and "model" or nil end,
-      "Model    "..model,"","","",picker=="model" and "Back" or "Choose")
+    row(rows,"section",nil,"Model    "..(model or "None"),"","","",model and "Best model" or "")
+    if not model then row(rows,"detail",nil,"Train your own model in the Model Lab first.") end
     if selected.assigned then
       row(rows,"stage",function()
         return "Released "..modes.release(members()).." racks"
       end,"Release all racks","","","","Release")
     end
-    if picker=="model" then
-      if #list==0 then row(rows,"detail",nil,"Train a model in the model lab first.") end
-      for _,m in ipairs(list) do
-        local id=m.id
-        row(rows,"stage",function() return choose(id) end,("#%d  %s"):format(id,m.name),
-          "Speed "..val(m.speed),"Quality "..val(m.quality),"",id==active and "Selected" or "Use model")
-      end
-    end
   end
   controls(single)
   controls(groups)
-  if picker then return result end
   row(single,"heading",nil,"Rack","Group","Tokens/s","Workload","AI Platform")
   row(groups,"heading",nil,"Group","Racks","Assigned","Busy","AI Platform")
   local byGroup,ids={},{}

@@ -1,6 +1,6 @@
 # AI Platform Control
 
-AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet LTD. The goal is to make AI Platform an independent fourth workload alongside Projects, Mining and Cloud, selectable in both the rack and group mode controls. Assign racks or groups, choose a trained model and send all tokens of those racks to the platform. The platform should serve from that output without spending company tokens or counting the same production twice.
+AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet LTD. The goal is to make AI Platform an independent fourth workload alongside Projects, Mining and Cloud, selectable in both the rack and group mode controls. Assign racks or groups and send all tokens of those racks to the platform. The platform should serve from that output without spending company tokens or counting the same production twice.
 
 [Experimental releases](https://github.com/jcodog/dct-ai-platform/releases) | [What we're building](docs/design.md) | [Setup and safe testing](docs/player-guide.md) | [Roadmap and acceptance checks](docs/roadmap.md) | [Maintainer guide](docs/releases.md)
 
@@ -18,7 +18,7 @@ AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet 
 | Four-choice selectors | The game's own mode selectors in the rack menu and in Agent Ops > Compute have AI Platform as a fourth choice. Both still need a check in the game |
 | Independent fourth workload | Implemented in 0.4.0 as a real rack mode. A [lab test](docs/fourth-mode.md) confirmed the mode itself in the game: the rack runs, the company earns nothing from it, and it survives a reload. A first in-game test of 0.4.0 on 2026-12-14 confirmed the menus, the token credits and the mode after a reload. With 0.4.1, a Cloud contract took another rack and left the AI Platform racks alone |
 | Company > Systems > AI Platform | Implemented. Starter-room empty states, larger-save responsiveness and clean navigation are still open for live testing |
-| Model selection and serving | The selector changes the game’s active trained model. An observable change in serving under comparable conditions has not been verified |
+| Model selection and serving | The game always serves the platform with the best own model. The mod shows which one that is and does not change it |
 | Per-rack routing and separate platform spending | Implemented in a build-specific DLL; automated tests passed. Real token flow, stock serving and revenue still need verification |
 | Save and reload | The game saves the mode with each rack. The mod itself saves nothing |
 | Multiplayer and catalogue listing | The manifest is host-only. Multiplayer behaviour and approval for this gameplay build are not verified |
