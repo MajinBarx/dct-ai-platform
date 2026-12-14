@@ -10,7 +10,7 @@
 | Company stops earning from it | Yes, +391/s in Projects, +256/s in mode 3 with three racks of 128.80/s each |
 | Mode survives saving and loading | Yes, with the patches active |
 | Rack menu | Stays usable, but the Mode field is empty |
-| Same save without the mod | Not tested yet |
+| Same save without the mod | Loads and saves normally, the rack is a Projects rack again |
 
 The rack stores its mode as one byte: Projects 0, Mining 1, Cloud 2. The idea is to use 3 for AI Platform. All addresses below are relative to the image base.
 
