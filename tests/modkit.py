@@ -45,8 +45,6 @@ def exports(dll):
     assert call("ai_restore", b"1234.568 99") == b"" and call("ai_state") == b"0 1234.568 99"
     assert call("ai_restore", b"broken") is None and call("ai_restore", b"-1 0") is None
     assert call("ai_state") == b"0 1234.568 99"
-    assert call("ai_share", b"0") == b"" and call("ai_share", b"100") == b""
-    assert call("ai_share", b"101") is None and call("ai_share", b"") is None
     assert call("ai_reset") == b"" and call("ai_state") == b"0 0.000 0"
     print("PASS DLL functions")
 

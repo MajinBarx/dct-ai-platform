@@ -1,5 +1,10 @@
 # AI Platform Control changelog
 
+## 0.5.0
+
+- AI Platform racks now give all their tokens to the platform and none directly to the company. The percentage setting is gone.
+- New platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
+
 ## 0.4.2
 
 - Fixed: AI Platform racks could turn into Projects racks when a save was opened right after the game started. The code changes are now active before a save can load.

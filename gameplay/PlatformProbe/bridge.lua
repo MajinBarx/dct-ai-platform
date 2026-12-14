@@ -112,7 +112,7 @@ function M.active()
     confirmed=false
     return false
   end
-  if not confirmed then DCT.log("Verified live rack mode, token split and platform payment instructions") end
+  if not confirmed then DCT.log("Verified live rack mode, token routing and platform payment instructions") end
   confirmed=true
   return true
 end
@@ -121,11 +121,6 @@ end
 function M.read()
   assert(M.active(),M.message)
   return state.reserved,state.spent,state.at
-end
-
-function M.setShare(percent)
-  assert(M.active(),M.message)
-  call("ai_share",("%d"):format(percent))
 end
 
 -- Adds a saved balance to whatever has been produced since the load.

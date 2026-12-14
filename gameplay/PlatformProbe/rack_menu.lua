@@ -156,7 +156,7 @@ return function(hud,current,run,modes,bridge,groups,platform)
       return b
     end
     if mode=="platform" then
-      for i=1,3 do button(line,1) end
+      for i=1,2 do button(line,1) end
       host:AddChildToVerticalBox(line):SetPadding({Left=0,Right=0,Top=6,Bottom=4})
     else
       view.rows={}
@@ -213,10 +213,9 @@ return function(hud,current,run,modes,bridge,groups,platform)
     v.nextUpdate=now+2
     local b=v.buttons
     if v.mode=="platform" then
-      local model,share,stats=platform()
+      local model,stats=platform()
       paint(b[1],"Model    "..model,false,function() return platform("model") end)
-      paint(b[2],"AI "..share.."%    /    Company "..(100-share).."%",false,function() return platform("share") end)
-      paint(b[3],stats,false)
+      paint(b[2],stats,false)
       return
     end
     local function bind(row,list,rack,id)

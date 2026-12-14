@@ -21,13 +21,13 @@ local function hud()
 end
 local gs,world,inventory,expires
 local priorSpend,priorTime
-local share,notice,picker,version=50,nil,nil,0
+local notice,picker,version=nil,nil,0
 local restartReserve,modes
 local page={order=2,title="AI Platform",first="Racks",second="Groups",glyph=0xE322,
   subtitle="Serving and rack assignments",headers=2,refresh=1500}
 local function reset()
   gs,world,inventory,expires=nil,nil,nil,nil
-  share,notice,picker=50,nil,nil
+  notice,picker=nil,nil
   priorSpend,priorTime=nil,nil
   version=version+1
   if restartReserve then restartReserve() end
@@ -97,11 +97,6 @@ local function toggle(list)
   assert(n>0,"The game refused AI Platform.")
   return "Assigned "..n.." racks"
 end
-local function setShare(pct)
-  bridge.setShare(pct)
-  share,picker=pct,nil
-  return ("Platform %d%%    Company %d%%"):format(share,100-share)
-end
 local function val(n) return type(n)=="number" and ("%.1f"):format(n) or "Unavailable" end
 local function models()
   local lab=gs.ModelLab
@@ -164,8 +159,6 @@ local function snapshot(data,selected)
     row(rows,"detail",nil,info)
     row(rows,"stage",function() picker=picker~="model" and "model" or nil end,
       "Model    "..model,"","","",picker=="model" and "Back" or "Choose")
-    row(rows,"stage",function() picker=picker~="split" and "split" or nil end,
-      "Assigned production",share.."% AI",(100-share).."% company","",picker=="split" and "Back" or "Change")
     if selected.assigned then
       row(rows,"stage",function()
         return "Released "..modes.release(members()).." racks"
@@ -177,16 +170,6 @@ local function snapshot(data,selected)
         local id=m.id
         row(rows,"stage",function() return choose(id) end,("#%d  %s"):format(id,m.name),
           "Speed "..val(m.speed),"Quality "..val(m.quality),"",id==active and "Selected" or "Use model")
-      end
-    elseif picker=="split" then
-      for _,delta in ipairs({-1,1}) do
-        local value=math.max(0,math.min(100,share+delta))
-        row(rows,"stage",function() return setShare(value) end,delta==1 and "Increase by 1%" or "Decrease by 1%")
-      end
-      for pct=0,100,5 do
-        local value=pct
-        row(rows,"stage",function() return setShare(value) end,
-          ("%d%% platform     %d%% company"):format(value,100-value))
       end
     end
   end
@@ -287,15 +270,11 @@ local function platformControl(change)
     assert(#list>0,"Train a model first.")
     return choose(list[index%#list+1].id)
   end
-  if change=="share" then return setShare(share>=100 and 0 or math.min(share+5,100)) end
   local reserve,spent=bridge.read()
-  return name,share,("%.0f reserved   /   %.0f spent"):format(reserve,spent)
+  return name,("%.0f reserved   /   %.0f spent"):format(reserve,spent)
 end
 modes=require("modes")(assign,current,player,groups)
 require("rack_menu")(hud,current,run,modes,bridge,groups,platformControl)
 restartReserve=require("reserve")(bridge,function()
   if current(gs) then return gs end
-end,function() return #members()>0 end,function(pct)
-  if pct then setShare(pct) end
-  return share
-end)
+end,function() return #members()>0 end)

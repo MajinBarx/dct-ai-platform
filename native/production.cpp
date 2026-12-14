@@ -23,45 +23,31 @@ static bool stockCheck(const char* rack, size_t slot) {
     return readField<RackCheck>(readField<const char*>(rack, 0), slot)(rack);
 }
 
-// Part of the platform racks' output that goes to the platform, the rest to the company.
-static int percent = 50;
-
-static bool setShare(const char* text) {
-    char* end;
-    long value = strtol(text, &end, 10);
-    if (end == text || *end || value < 0 || value > 100) return false;
-    percent = int(value);
-    return true;
-}
-
+// All output of a platform rack goes to the platform, nothing to the company.
 // The same conditions as for a Projects rack: powered, not broken, has output.
-static void contribute(const char* rack, char* projects, float seconds) {
+static void contribute(const char* rack, float seconds) {
     if (!rack[0x4b0] || rack[0x5d0]) return;
     double credit = double(readField<float>(rack, 0x554)) * seconds;
-    if (!(credit > 0) || !std::isfinite(credit)) return;
-    double part = credit * (percent / 100.0);
-    reserved += part;
-    auto total = readField<double>(projects,0x168) + credit - part;
-    memcpy(projects+0x168,&total,sizeof total);
+    if (credit > 0 && std::isfinite(credit)) reserved += credit;
 }
 
 // The production tick lists all Projects racks once. While it does, the same
 // walk over the racks also credits the platform racks, which the list leaves out.
 using ListRacks = void* (*)(char* projects, void* list);
 static ListRacks listRacks;
-static char* producing;
+static bool producing;
 static float tickSeconds;
 
 extern "C" void* collect(char* projects, void* list, float seconds, int paused) {
-    producing = paused || !(seconds > 0) ? nullptr : projects;
+    producing = !paused && seconds > 0;
     tickSeconds = seconds;
     auto result = listRacks(projects, list);
-    producing = nullptr;
+    producing = false;
     return result;
 }
 
 extern "C" bool takesProjects(const char* rack) {
-    if (producing && isPlatform(rack)) contribute(rack, producing, tickSeconds);
+    if (producing && isPlatform(rack)) contribute(rack, tickSeconds);
     return stockCheck(rack, 0x778);
 }
 
@@ -122,16 +108,11 @@ int main() {
     rack[0x4b0]=1; rack[0x5d2]=rack[0x5d3]=3;
     auto rate=[](float n) { memcpy(rack+0x554,&n,sizeof n); };
     rate(100);
-    for(int pct=0;pct<=100;++pct) {
-        char text[8];
-        snprintf(text,sizeof text,"%d",pct);
-        assert(setShare(text));
-        clear();
-        for(int i=0;i<8;++i) tick(0.125f);
-        assert(std::abs(reserved-pct)<1e-10 && std::abs(company()+reserved-100)<1e-10 && !listed);
-        testPlatform(17);testPlatform(100);
-        assert(testPlatform(1)==0 && std::abs(spent+reserved-pct)<1e-10);
-    }
+    clear();
+    for(int i=0;i<8;++i) tick(0.125f);
+    assert(std::abs(reserved-100)<1e-10 && company()==0 && !listed);
+    testPlatform(17);testPlatform(100);
+    assert(testPlatform(1)==0 && std::abs(spent+reserved-100)<1e-10);
     clear();
     auto nothing=[] { return reserved==0 && company()==0; };
     tick(1,1); assert(nothing());                       // paused by the game
@@ -151,7 +132,6 @@ int main() {
     rate(42); tick(1);
     assert(reserved==42 && company()==0);
     assert(testPlatform(15)==15 && testPlatform(100)==27 && testPlatform(1)==0);
-    for(auto bad:{"","x","-1","101","50 ","5.5"}) assert(!setShare(bad) && percent==100);
     reserved=3;spent=2;
     for(auto bad:{"","5","5 x","-1 0","0 -1","nan 0","inf 0","1e300 0","1 2 3"}) assert(!restore(bad));
     assert(reserved==3 && spent==2);
@@ -226,7 +206,6 @@ ENTRY(ai_state) {
     snprintf(out,sizeof out,"%d %.3f %lld",active(),reserved,static_cast<long long>(spent));
     return out;
 }
-ENTRY(ai_reset) { reserved=0; spent=0; percent=50; return ""; }
-ENTRY(ai_share) { return setShare(text) ? "" : nullptr; }
+ENTRY(ai_reset) { reserved=0; spent=0; return ""; }
 ENTRY(ai_restore) { return restore(text) ? "" : nullptr; }
 #endif

@@ -14,19 +14,18 @@ local THIN=6         -- of the older ones, keep one in this many
 local function finite(n) return type(n)=="number" and n>=0 and n<2^53 end
 
 function M.encode(session,c)
-  return ("%s\t%.0f\t%.0f\t%.0f\t%.0f\t%.3f\t%.0f\t%s\t%d"):format(session,
-    c.costs,c.income,c.resale,c.earned,c.reserved,c.spent,c.name,c.share)
+  return ("%s\t%.0f\t%.0f\t%.0f\t%.0f\t%.3f\t%.0f\t%s"):format(session,
+    c.costs,c.income,c.resale,c.earned,c.reserved,c.spent,c.name)
 end
 
 -- Sessions in file order, oldest first. Damaged lines are skipped.
 function M.decode(text)
   local sessions,byId={},{}
   for line in (text or ""):gmatch("[^\r\n]+") do
-    local id,costs,income,resale,earned,reserved,spent,name,share=
-      line:match("^([^\t]+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t([%d%.]+)\t(%d+)\t([^\t]*)\t?(%d*)$")
+    local id,costs,income,resale,earned,reserved,spent,name=
+      line:match("^([^\t]+)\t(%d+)\t(%d+)\t(%d+)\t(%d+)\t([%d%.]+)\t(%d+)\t([^\t]*)\t?%d*$") -- 0.4.1 and 0.4.2 added a percentage
     local c=id and {costs=tonumber(costs),income=tonumber(income),resale=tonumber(resale),
-      earned=tonumber(earned),reserved=tonumber(reserved),spent=tonumber(spent),name=name,
-      share=math.min(tonumber(share) or 50,100)} -- files from 0.3.0 have no share
+      earned=tonumber(earned),reserved=tonumber(reserved),spent=tonumber(spent),name=name}
     if c and finite(c.costs) and finite(c.income) and finite(c.resale) and finite(c.earned)
       and finite(c.reserved) and finite(c.spent) then
       if not byId[id] then

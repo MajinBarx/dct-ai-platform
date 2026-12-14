@@ -5,18 +5,18 @@ The goal is to make AI Platform an independent fourth workload alongside Mining,
 ## Workload assignment
 
 - Offer one selector for all four workloads on a rack and in Agent Ops > Compute for a group. A rack should not appear assigned to another workload at the same time. Clear conflicts with active stock work and show pending transitions rather than claiming a rack was switched early.
-- Let players choose a trained model and set the share of assigned production routed to the platform. Show assigned racks, configured split, reserve, spending and real serving performance.
+- Let players choose a trained model. All tokens of an assigned rack go to the platform. Show assigned racks, reserve, spending and real serving performance.
 - Keep assignments across model switches and save reloads without silently changing unrelated racks. Since 0.4.0 AI Platform is a real rack mode. See [how it works](fourth-mode.md).
 
 ## Token rules
 
-Only production from assigned racks is eligible for the configured split. At 0% it all goes to the company; at 100% all eligible production goes to the platform. The remaining share goes to the company exactly once. Unassigned production, bonuses and refunds should be unaffected. The platform spends only its own reserve. Disconnecting the last assigned rack must stop new supply, but the platform can still spend an existing reserve.
+A rack works either for the company or for the platform. All tokens of AI Platform racks go to the platform and none go directly to the company. All other racks work for the company as before. With five racks and two of them on AI Platform, three still supply the company. Unassigned production, bonuses and refunds should be unaffected. The platform spends only its own reserve. Disconnecting the last assigned rack must stop new supply, but the platform can still spend an existing reserve.
 
 ## Models, saves and the Systems page
 
-Changing models should produce a measurable difference in serving, not just change the displayed name or stats. Use the stock simulation if it already produces that difference. Compare models with the same assigned racks, split and comparable demand, and keep reserve spending separate from game serving.
+Changing models should produce a measurable difference in serving, not just change the displayed name or stats. Use the stock simulation if it already produces that difference. Compare models with the same assigned racks and comparable demand, and keep reserve spending separate from game serving.
 
-Assignments, model selection and the split should survive a reload. The reserve should have a defined save and map-change policy that does not silently discard or duplicate tokens. Since 0.3.0 the reserve and the spent counter are restored from checkpoints, see below.
+Assignments and model selection should survive a reload. The reserve should have a defined save and map-change policy that does not silently discard or duplicate tokens. Since 0.3.0 the reserve and the spent counter are restored from checkpoints, see below.
 
 Give AI Platform its own Company > Systems page. On a starter save with no trained model, no platform or no eligible racks, show what is missing and what the player can do next. When routing is unavailable, show why instead of hanging on Loading or repeating warnings. Opening, switching and scrolling the page should stay responsive on larger saves without background scans while it is hidden.
 

@@ -32,7 +32,7 @@ The rack stores its mode as one byte: Projects 0, Mining 1, Cloud 2. The mod use
 
 The game loads the rack as an idle Projects rack. The save stays usable, but the AI Platform assignment is gone once it is saved again. The same happens if the patches are not active, for example after a game update. Such racks have to be set to AI Platform again.
 
-Rack names cannot carry mod data. On load the game removes characters such as `[`, `]` and `%` from them (`0x4E5DE40`). 0.3.0 and 0.4.0 kept the share there, so a reload broke their labels.
+Rack names cannot carry mod data. On load the game removes characters such as `[`, `]` and `%` from them (`0x4E5DE40`). 0.3.0 and 0.4.0 kept a percentage there, so a reload broke their labels.
 
 ## What the mod changes
 
@@ -44,7 +44,7 @@ Rack names cannot carry mod data. On load the game removes characters such as `[
 | `0x4D460BE` | Cloud's rack list skips racks in mode 3 or switching to it |
 | `0x4DA3816` | The platform pays from the mod's reserve |
 
-The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All eight belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes, and keeps the share next to the reserve in `_PlatformProbe_reserve.txt`.
+The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All eight belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes, and keeps checkpoints of the reserve in `_PlatformProbe_reserve.txt`.
 
 ## Still unknown
 

@@ -63,13 +63,10 @@ DCT.hook=function(name,fn) hooks[name]=fn end
 DCT.key=function(_,fn) clicks[#clicks+1]=fn end
 local expected="Clear active"
 DCT.warn=function(fmt,err) if not (fmt..tostring(err)):find(expected) then error(err) end end
-local enabled,share=true,50
-local reserveShare
-package.loaded.bridge={active=function() return enabled end,read=function() return 500,100,os.time() end,
-  setShare=function(pct) share=pct end}
+local enabled=true
+package.loaded.bridge={active=function() return enabled end,read=function() return 500,100,os.time() end}
 local reserveRestarts=0
-package.loaded.reserve=function(_,gameState,_,fn)
-  reserveShare=fn
+package.loaded.reserve=function(_,gameState)
   return function() reserveRestarts=reserveRestarts+1; assert(gameState()==nil) end
 end
 dofile(dir.."/main.lua")
@@ -108,13 +105,8 @@ local function platform()
   return list
 end
 selectRow("Node1")
-assert(platform()=="1" and racks[1].RackMode==3 and share==50)
-selectRow("Assigned production")
-selectRow("0% platform")
-assert(share==0 and reserveShare()==0)
-selectRow("Assigned production")
-selectRow("25% platform")
-assert(share==25)
+assert(platform()=="1" and racks[1].RackMode==3)
+assert(not pcall(selectRow,"Assigned production"),"all output goes to the platform, there is nothing to set")
 selectRow("Model    Model1")
 selectRow("#2  Model2")
 assert(lab.ActiveModelId==2 and platform()=="1")
@@ -126,16 +118,12 @@ selectRow("Group A")
 assert(platform()=="","a busy rack blocks the group on this page")
 racks[2].AssignedProjectId=-1
 selectRow("Group A")
-assert(platform()=="12" and share==25)
+assert(platform()=="12")
 selectRow("Release all racks")
 assert(platform()=="")
 for _,entry in ipairs(rows) do
   assert(entry.visibility==1 or entry.content.active.children[1].text~="Release all racks")
 end
--- A loaded save brings its own share.
-reserveShare(40)
-assert(share==40 and reserveShare()==40)
-reserveShare(25)
 local service=object("Service")
 service.WidgetTree={}
 function service:IsVisible() return inService end
@@ -274,8 +262,8 @@ timers[2]()
 press(stack.children[4].children[1])
 assert(lab.ActiveModelId==1)
 press(stack.children[4].children[2])
-assert(share==30 and platform()=="3")
+assert(platform()=="3" and #stack.children[4].children==2)
 ops.Pages.active=compute
 timers[2]()
 assert(#stack.children==4)
-print("Four-mode rack and Compute selectors, project hand-over, refusals, untouched names, stock fallback, model and share checks passed.")
+print("Four-mode rack and Compute selectors, project hand-over, refusals, untouched names, stock fallback, and model checks passed.")
