@@ -15,7 +15,7 @@ Those versions wrote a label into the rack name, and the game damages it on load
 
 ## Remove the mod
 
-1. Load every save that uses the mod. Open Company > Systems > AI Platform and select **Release all racks**. Save the game.
+1. Load every save that uses the mod. Open Company > Systems > AI Platform and select **Release all**. Save the game.
 2. Close the game, then disable or remove the mod. Delete its lines from `DCTMods/dll_mods.txt` and `DCTMods/code_patches.txt`. Versions before 0.6.0 also left `DCTMods/_PlatformProbe_reserve.txt`, which you can delete.
 
 If the mod is already gone, or off after a game update, the racks work as normal Projects racks. To use them for AI Platform again, set their mode again. Without the mod the platform pays from company tokens again.

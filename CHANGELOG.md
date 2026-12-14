@@ -1,5 +1,12 @@
 # AI Platform Control changelog
 
+## 0.7.5
+
+- Company > Systems > AI Platform now looks like the game's own pages: tiles for rack output, used and unused tokens and the model, then one card for racks and one for rack groups side by side. Every entry has its own Assign or Release button.
+- The entry in the side bar uses the game's blue marker instead of yellow text. Leaving the page gives the game's entry its own colours back.
+- Colours and sizes come from the game's style through the ModKit's `DCT.ui`, with built-in values for a ModKit without it.
+- platform.dll is unchanged, so its approval stays valid.
+
 ## 0.7.4
 
 - Removed the model choice from Company > Systems > AI Platform. It never changed the platform: the game always serves it with your best own model, and the choice only set the model for new projects. The page now shows the model the platform really uses.

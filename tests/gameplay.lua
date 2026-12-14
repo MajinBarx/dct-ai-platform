@@ -59,7 +59,8 @@ local function finishProjects()
   timers[2]()
 end
 DCT.find_all=function() return racks end
-DCT.on_spawn=function() end
+local spawned
+DCT.on_spawn=function(_,fn) spawned=fn end
 DCT.hook=function(name,fn) hooks[name]=fn end
 DCT.key=function(_,fn) clicks[#clicks+1]=fn end
 local expected="Clear active"
@@ -80,15 +81,40 @@ end
 open()
 tick()
 press(root.Rail.ItemBox.children[1].children[2].content)
-local toolbar,rows=root.Pages.active.children[1].children,root.Pages.active.children[2].children
-local function selectRow(text)
-  for _,entry in ipairs(rows) do
-    if entry.visibility~=1 then
-      local line=entry.content.active
-      if line.children[1].text:find(text,1,true) then press(entry);return end
-    end
+for _=1,3 do tick() end
+-- The page works like the player sees it: texts, and buttons with a caption.
+local page=root.Pages.active
+local function texts(w,list,off)
+  if w.visibility==1 then return list end
+  if type(w.text)=="string" and w.text~="" and not w.text:find("^\238") then list[#list+1]=w.text end
+  if w.content then texts(w.content,list) end
+  for _,child in ipairs(w.children) do texts(child,list) end
+  return list
+end
+local function content(w) return table.concat(texts(w or page,{}),"|") end
+local function has(text,w) assert(content(w):find(text,1,true),"missing "..text.." in "..content(w)) end
+local tiles,cards=page.children[1].children,page.children[2].children
+local function list(card) return card.content.children[3].children end
+-- Presses the last clickable box in w that shows the caption.
+local function button(w,caption)
+  local found
+  local function walk(x)
+    if x.visibility==1 then return end
+    if x.kind=="Border" and x.visibility==0 and content(x)==caption then found=x end
+    if x.content then walk(x.content) end
+    for _,child in ipairs(x.children) do walk(child) end
   end
-  error("No row: "..text)
+  walk(w)
+  return found
+end
+local function rowOf(name)
+  for _,card in ipairs(cards) do
+    for _,r in ipairs(list(card)) do if r.visibility~=1 and content(r):find(name,1,true) then return r end end
+  end
+end
+local function selectRow(text)
+  local r=assert(rowOf(text),"No row: "..text)
+  press(assert(button(r,"Assign") or button(r,"Release"),"Nothing to press: "..text))
 end
 -- Names and pins belong to the game and the player. Returns the racks in platform mode.
 local pins={false,true,false}
@@ -100,34 +126,65 @@ local function platform()
   end
   return list
 end
+has("From racks|200.0|tok/s",tiles[1])
+has("Used|13.0|tok/s",tiles[2])
+has("Unused|187.0|tok/s",tiles[3])
+has("Node1|Group A|100.0 tok/s|Idle|Assign",rowOf("Node1"))
+has("Group A|0 / 2 racks|Assign",cards[2])
+assert(not button(page,"Release all") and not content():find("1 / 1",1,true))
 selectRow("Node1")
 assert(platform()=="1" and racks[1].RackMode==3)
+has("AI Platform|Release",rowOf("Node1"))
+has("Assigned 1 racks",cards[1])
 assert(not pcall(selectRow,"Assigned production"),"all output goes to the platform, there is nothing to set")
-selectRow("Model    Model2")
-assert(lab.ActiveModelId==0 and platform()=="1","the row only shows the model")
+has("Model2|best model",tiles[4])
+press(tiles[4])
+assert(lab.ActiveModelId==0 and platform()=="1","the tile only shows the model")
 qualities={9}
 for i=1,4 do tick() end
-selectRow("Model    None")
-selectRow("Train your own model")
+has("None|train one in the Model Lab",tiles[4])
 selectRow("Node1")
 assert(platform()=="" and racks[1].RackMode==0)
-press(toolbar[2])
 racks[2].AssignedProjectId=7
-selectRow("Group A")
+pcall(selectRow,"0 / 2 racks")
 assert(platform()=="","a busy rack blocks the group on this page")
 racks[2].AssignedProjectId=-1
-selectRow("Group A")
+for i=1,4 do tick() end
+selectRow("0 / 2 racks")
 assert(platform()=="12")
-selectRow("Release all racks")
-assert(platform()=="")
-for _,entry in ipairs(rows) do
-  assert(entry.visibility==1 or entry.content.active.children[1].text~="Release all racks")
-end
+press(button(page,"Release all"))
+assert(platform()=="" and not button(page,"Release all"))
 -- The game may refuse. Then nothing may look assigned.
 rented[racks[1]],expected=true,"refused AI Platform"
 pcall(selectRow,"Node1")
 assert(platform()=="" and racks[1].RackMode==0)
 rented,expected={},"Clear active"
+-- Many racks: ten at a time, and no new widgets once the pages were seen.
+for i=4,23 do
+  local r=setmetatable({CustomRackName=FString("Node"..i),bAssignmentPinned=false,GetAddress=function() return i end},{__index=racks[3]})
+  r.RackMode,r.PendingRackMode,r.AssignedProjectId,r.RackGroup=0,0,-1,0
+  racks[i],pins[i]=r,false
+end
+spawned()
+for i=1,6 do tick() end
+has("1 / 3",cards[1])
+assert(rowOf("Node10") and not rowOf("Node11"))
+local function arrow(i)
+  local head=cards[1].content.children[1].content.children
+  return head[i].content
+end
+press(arrow(5)); assert(rowOf("Node11|") and rowOf("Node20") and not rowOf("Node10"))
+press(arrow(5)); assert(rowOf("Node23") and not rowOf("Node20"))
+has("No group",rowOf("Node23"))
+local count,make=0,StaticConstructObject
+StaticConstructObject=function(...) count=count+1; return make(...) end
+press(arrow(3)); for i=1,8 do tick() end
+assert(count==0 and rowOf("Node11|"),"pages reuse their rows")
+StaticConstructObject=make
+for i=#racks,4,-1 do racks[i]=nil end
+spawned()
+for i=1,4 do tick() end
+assert(rowOf("Node3") and not rowOf("Node4") and not content():find(" / 3",1,true))
 -- The rack menu belongs to the game.
 local service=object("Service")
 function service:IsVisible() return true end

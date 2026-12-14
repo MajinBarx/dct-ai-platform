@@ -10,7 +10,7 @@ Experimental build for DataCenter Tycoon 27358307. Use a disposable solo save. N
 - The platform uses what its racks produce right now. There is no reserve, and unused output is lost.
 - The racks set the platform's capacity, always 100 % of their output. The capacity slider in Agent Ops is gone, its value stays.
 - The rack menu and the group list in Agent Ops > Compute use the game's own mode selector, with AI Platform as a fourth choice.
-- "Release all racks" in Company > Systems > AI Platform, for use before you remove the mod.
+- "Release all" in Company > Systems > AI Platform, for use before you remove the mod.
 - platform.dll needs its own approval. Copy its line from UE4SS.log to DCTMods/dll_mods.txt, in addition to the approval for code changes, and restart. Replace the line of an older version. It is also in the .sha256 file of this release.
 
 Tested in a solo game with 0.4.0 to 0.7.2: switching racks, the full output of one and two racks going to the platform, the mode after a reload and after a restart, a Cloud contract next to AI Platform racks, and a platform whose capacity follows two racks and gains paying customers. Not yet verified in a running game: AI Platform in the game's own selectors, which is new in this build, demand above the output of the racks, large saves, and multiplayer.

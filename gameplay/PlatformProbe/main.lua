@@ -22,8 +22,9 @@ end
 local gs,world,inventory,expires
 local notice,version=nil,0
 local modes
-local page={order=2,title="AI Platform",first="Racks",second="Groups",glyph=0xE322,
-  subtitle="Serving and rack assignments",headers=2,refresh=1500}
+local cards=require("cards")
+local page={mount=cards,order=2,title="AI Platform",first="Racks",second="Groups",glyph=0xE322,
+  subtitle="Racks that work for your AI platform",headers=2,refresh=1500}
 local function reset()
   gs,world,inventory,expires=nil,nil,nil,nil
   notice=nil
@@ -119,7 +120,11 @@ local function snapshot(data,selected)
     list[#list+1]=item
   end
   local single,groups=result.supply,result.drain
+  -- What cards.lua shows. The rows are for another mod's panel that hosts this page.
+  local view={racks={},groups={},tiles={}}
+  result.view=view
   if not bridge.active() or not current(gs) then
+    view.fault=bridge.message or "Load a save to see your racks."
     row(single,"fault",nil,bridge.message)
     return result
   end
@@ -131,6 +136,14 @@ local function snapshot(data,selected)
   if type(used)~="number" then used=nil end
   local info=notice or (state and state.bFounded and "Select an idle rack or group to route its output." or "Found your platform in the game to start serving.")
   notice=nil
+  view.note=info
+  view.tiles={output={value=val(output),unit="tok/s"},
+    used={value=val(used),unit=used and "tok/s",part=used and output>0 and used/output or 0},
+    unused={value=used and val(math.max(0,output-used)) or "-",unit=used and "tok/s"},
+    model={value=model or "None",unit=model and "best model" or "train one in the Model Lab"}}
+  if selected.assigned then
+    view.release=function() run(function() return "Released "..modes.release(members()).." racks" end) end
+  end
   local function controls(rows)
     row(rows,"heading",nil,"Production","From racks","Used","Unused","")
     row(rows,"section",nil,("%d assigned racks with output"):format(selected.count),
@@ -153,6 +166,11 @@ local function snapshot(data,selected)
   for _,device in ipairs(data) do
       local r,free,mode,group,name=device.r,device.free,device.mode,device.group,device.name
       local target=r
+      local usable=device.assigned or free
+      view.racks[#view.racks+1]={name=name,group=group,letter=type(group)=="number" and group>0 and assign.group(group) or "No group",
+        rate=device.rate.." tok/s",mode=mode=="Platform" and "AI Platform" or mode,
+        action=device.assigned and "Release" or free and "Assign" or "Unavailable",
+        fn=usable and function() run(function() return toggle({target}) end) end}
       row(single,"stage",(device.assigned or free) and function() return toggle({target}) end or nil,
         name,assign.group(group),device.rate,mode,
         device.assigned and "Release" or free and "Assign" or "Unavailable")
@@ -170,9 +188,13 @@ local function snapshot(data,selected)
   table.sort(ids)
   for _,id in ipairs(ids) do
     local key,g=id,byGroup[id]
+    view.groups[#view.groups+1]={name=assign.group(id),group=id,rate=g.assigned.." / "..g.count.." racks",
+      action=g.assigned>0 and "Release" or "Assign",fn=function() run(function() return toggle(members(key)) end) end}
     row(groups,"stage",function() return toggle(members(key)) end,assign.group(id),
       tostring(g.count),tostring(g.assigned),tostring(g.busy),g.assigned>0 and "Release" or "Assign")
   end
+  if #data==0 then view.note="Build a rack to supply the platform." end
+  if #ids==0 then view.groupNote="Give a producing rack a group letter in its server panel." end
   if #data==0 then row(single,"detail",nil,"Build a rack to supply the platform.") end
   if #ids==0 then row(groups,"detail",nil,"Give a producing rack a group letter in its server panel.") end
   return result

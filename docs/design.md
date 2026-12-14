@@ -19,3 +19,5 @@ The game picks the platform's model itself (`0x4D931C0`): the own model with the
 Assignments should survive a reload. There are no stored tokens to save.
 
 Give AI Platform its own Company > Systems page. On a starter save with no trained model, no platform or no eligible racks, show what is missing and what the player can do next. When routing is unavailable, show why instead of hanging on Loading or repeating warnings. Opening, switching and scrolling the page should stay responsive on larger saves without background scans while it is hidden.
+
+The page is built in `cards.lua` from plain UMG widgets, after the Compute page of the game. `company_panel.lua` keeps the side bar, the timer and the mouse. A page without `mount` still gets the table layout.
