@@ -4,10 +4,10 @@ package.path=dir.."/?.lua;PlatformProbe/?.lua;"..package.path
 local object,methods,root,pc,hud,timers,events,open=assert(loadfile("tests/panel.lua"))("gameplay")
 local clicks,hooks={},{}
 function methods:GetContent() return self.content end
+function methods:GetFullName() return self.kind end
 function pc:IsLocalController() return true end
 function pc:GetHUD() return hud end
 function hud:IsCompanyMenuOpen() return true end
-local inService=false
 
 local world=object("World")
 function methods:GetWorld() return world end
@@ -17,13 +17,16 @@ local lab=object("Lab")
 state.ModelLab=lab
 state.Platform=object("Platform")
 state.Platform.State={bFounded=true,ServedPerSecond=13}
-lab.ActiveModelId=1
+lab.ActiveModelId=0
+local qualities={9,2,3,3}
 lab.Models={ForEach=function(_,fn)
-  for id=1,2 do
-    fn(id,{get=function() return {Id=id,Name=FString("Model"..id),Quality=3,Speed=id} end})
+  -- The starter model has tier 0. The platform never uses it.
+  for id,quality in ipairs(qualities) do
+    fn(id,{get=function() return {Id=id-1,Tier=id-1,Name=FString("Model"..id-1),Quality=quality,
+      TrainingTokens=id*1000,Luck=id/8} end})
   end
 end}
-function pc:ServerSetActiveModel(id) lab.ActiveModelId=id end
+function pc:ServerSetActiveModel() error("the model for projects is not ours to change") end
 local racks={}
 for i=1,3 do
   local r=object("Rack")
@@ -36,9 +39,13 @@ for i=1,3 do
   racks[i]=r
 end
 local commands={}
+-- Like the game: at once, or after the running project. Cloud can keep a rack.
+local rented={}
 local function switch(r,mode)
-  assert(mode>=0 and mode<=2)
+  assert(mode>=0 and mode<=3)
+  if rented[r] and mode~=2 then return end
   r.PendingRackMode=mode
+  if r.AssignedProjectId==-1 then r.RackMode=mode end
 end
 function pc:ServerSetRackMode(r,mode)
   table.insert(commands,{"rack",r,mode})
@@ -48,17 +55,21 @@ function pc:ServerSetRackGroupMode(id,mode)
   table.insert(commands,{"group",id,mode})
   for _,r in ipairs(racks) do if r.RackGroup==id then switch(r,mode) end end
 end
-local function complete()
-  for _,r in ipairs(racks) do r.RackMode=r.PendingRackMode end
+local function finishProjects()
+  for _,r in ipairs(racks) do r.AssignedProjectId=-1; r.RackMode=r.PendingRackMode end
   timers[2]()
 end
 DCT.find_all=function() return racks end
-DCT.on_spawn=function() end
+local spawned
+DCT.on_spawn=function(_,fn) spawned=fn end
 DCT.hook=function(name,fn) hooks[name]=fn end
 DCT.key=function(_,fn) clicks[#clicks+1]=fn end
-DCT.warn=function(fmt,err) if not tostring(err):find("Clear active") then error(err) end end
-local enabled=true
-package.loaded.bridge={active=function() return enabled end,read=function() return 500,100 end}
+local expected="Clear active"
+DCT.warn=function(fmt,err) if not (fmt..tostring(err)):find(expected) then error(err) end end
+local enabled,choice=true,{saved=-1}
+package.loaded.bridge={active=function() return enabled end,output=function() return 200 end,
+  restoreModel=function(key) choice.key=key; choice.restored=(choice.restored or 0)+1; return choice.saved end,
+  setModel=function(key,id) assert(key==choice.key); choice.saved=id end}
 dofile(dir.."/main.lua")
 events.game_ready(state)
 local function tick()
@@ -73,84 +84,135 @@ end
 open()
 tick()
 press(root.Rail.ItemBox.children[1].children[2].content)
-local toolbar,rows=root.Pages.active.children[1].children,root.Pages.active.children[2].children
-local function selectRow(text)
-  for _,entry in ipairs(rows) do
-    if entry.visibility~=1 then
-      local line=entry.content.active
-      if line.children[1].text:find(text,1,true) then press(entry);return end
-    end
+for _=1,3 do tick() end
+-- The page works like the player sees it: texts, and buttons with a caption.
+local page=root.Pages.active
+local function texts(w,list,off)
+  if w.visibility==1 then return list end
+  if type(w.text)=="string" and w.text~="" and not w.text:find("^\238") then list[#list+1]=w.text end
+  if w.content then texts(w.content,list) end
+  for _,child in ipairs(w.children) do texts(child,list) end
+  return list
+end
+local function content(w) return table.concat(texts(w or page,{}),"|") end
+local function has(text,w) assert(content(w):find(text,1,true),"missing "..text.." in "..content(w)) end
+local tiles,cards=page.children[1].children,page.children[2].children
+local function list(card) return card.content.children[3].children end
+-- Presses the last clickable box in w that shows the caption.
+local function button(w,caption)
+  local found
+  local function walk(x)
+    if x.visibility==1 then return end
+    if x.kind=="Border" and x.visibility==0 and content(x)==caption then found=x end
+    if x.content then walk(x.content) end
+    for _,child in ipairs(x.children) do walk(child) end
   end
-  error("No row: "..text)
+  walk(w)
+  return found
 end
-local A=require("assign")
+local function rowOf(name)
+  for _,card in ipairs(cards) do
+    for _,r in ipairs(list(card)) do if r.visibility~=1 and content(r):find(name,1,true) then return r end end
+  end
+end
+local function selectRow(text)
+  local r=assert(rowOf(text),"No row: "..text)
+  press(assert(button(r,"Assign") or button(r,"Release"),"Nothing to press: "..text))
+end
+-- Names and pins belong to the game and the player. Returns the racks in platform mode.
+local pins={false,true,false}
+local function platform()
+  local list=""
+  for i,x in ipairs(racks) do
+    assert(x.CustomRackName:ToString()=="Node"..i and x.bAssignmentPinned==pins[i],"names and pins must stay untouched")
+    if x.PendingRackMode==3 then list=list..i end
+  end
+  return list
+end
+has("From racks|200.0|tok/s",tiles[1])
+has("Used|13.0|tok/s",tiles[2])
+has("Unused|187.0|tok/s",tiles[3])
+has("Node1|Group A|100.0 tok/s|Idle|Assign",rowOf("Node1"))
+has("Group A|0 / 2 racks|Assign",cards[2])
+assert(not button(page,"Release all") and not content():find("1 / 1",1,true))
 selectRow("Node1")
-assert(A.read(racks[1])==50 and A.read(racks[2])==nil)
-selectRow("Assigned production")
-selectRow("0% platform")
-assert(A.read(racks[1])==0)
-selectRow("Assigned production")
-selectRow("25% platform")
-assert(A.read(racks[1])==25)
-selectRow("Model    Model1")
-selectRow("#2  Model2")
-assert(lab.ActiveModelId==2 and A.read(racks[1])==25)
+assert(platform()=="1" and racks[1].RackMode==3)
+has("AI Platform|Release",rowOf("Node1"))
+has("Assigned 1 racks",cards[1])
+assert(not pcall(selectRow,"Assigned production"),"all output goes to the platform, there is nothing to set")
+-- The player can pick every model, the starter too. The model for projects stays as it is.
+local function side(i) return tiles[4].content.content.children[i].content end
+has("Model2|x3.00  best model",tiles[4])
+assert(choice.key=="1 2000 0.250000" and choice.restored==1)
+press(side(3)); has("Model1|x2.00  your choice",tiles[4]); assert(choice.saved==1)
+has("Model1 now runs your AI platform",cards[1])
+press(side(3)); has("Model0|x9.00  starter model",tiles[4]); assert(choice.saved==0)
+press(side(3)); assert(choice.saved==0,"nothing before the first model")
+-- Another load of the same game keeps the choice, even with the page closed.
+world=object("World"); events.game_ready(state); timers[3]()
+assert(choice.restored==2 and choice.saved==0)
+for i=1,4 do tick() end
+has("Model0|x9.00  starter model",tiles[4])
+press(side(4)); press(side(4)); has("Model2|x3.00  best model",tiles[4])
+assert(choice.saved==-1,"the best model stays automatic")
+press(side(4)); has("Model3|x3.00  your choice",tiles[4]); assert(choice.saved==3)
+press(side(3)); assert(choice.saved==-1)
+assert(lab.ActiveModelId==0 and platform()=="1")
+qualities={9}
+for i=1,4 do tick() end
+has("None|train one in the Model Lab",tiles[4])
 selectRow("Node1")
-assert(not racks[1].bAssignmentPinned and racks[1].CustomRackName:ToString()=="Node1")
-press(toolbar[2])
+assert(platform()=="" and racks[1].RackMode==0)
 racks[2].AssignedProjectId=7
-selectRow("Group A")
-assert(A.read(racks[1])==nil)
+pcall(selectRow,"0 / 2 racks")
+assert(platform()=="","a busy rack blocks the group on this page")
 racks[2].AssignedProjectId=-1
-selectRow("Group A")
-assert(A.read(racks[1])==25 and A.read(racks[2])==25 and A.read(racks[3])==nil)
-A.change({racks[1],racks[2]},100)
-assert(A.read(racks[1])==100 and A.read(racks[2])==100)
-A.change({racks[1],racks[2]},25)
-local reloaded=object("Rack")
-reloaded.CustomRackName=FString(racks[2].CustomRackName:ToString())
-local pct,pin,name=A.read(reloaded)
-assert(pct==25 and pin and name=="Node2")
-selectRow("Group A")
-assert(not racks[1].bAssignmentPinned and racks[2].bAssignmentPinned)
-local service=object("Service")
-service.WidgetTree={}
-function service:IsVisible() return inService end
-hud.RackServiceWidget=service
-for _,field in ipairs({"ModeSelector","GroupSelector"}) do
-  local parent=object("VerticalBox")
-  service[field]=object("Selector")
-  local overlay=object("Overlay")
-  parent:add(overlay)
-  overlay:add(service[field])
+for i=1,4 do tick() end
+selectRow("0 / 2 racks")
+assert(platform()=="12")
+press(button(page,"Release all"))
+assert(platform()=="" and not button(page,"Release all"))
+-- The game may refuse. Then nothing may look assigned.
+rented[racks[1]],expected=true,"refused AI Platform"
+pcall(selectRow,"Node1")
+assert(platform()=="" and racks[1].RackMode==0)
+rented,expected={},"Clear active"
+-- Many racks: ten at a time, and no new widgets once the pages were seen.
+for i=4,23 do
+  local r=setmetatable({CustomRackName=FString("Node"..i),bAssignmentPinned=false,GetAddress=function() return i end},{__index=racks[3]})
+  r.RackMode,r.PendingRackMode,r.AssignedProjectId,r.RackGroup=0,0,-1,0
+  racks[i],pins[i]=r,false
 end
-inService=true
-hooks["/Script/AITycoon.DCTHUD:OpenRackService"](nil,{get=function() return racks[1] end})
+spawned()
+for i=1,6 do tick() end
+has("1 / 3",cards[1])
+assert(rowOf("Node10") and not rowOf("Node11"))
+local function arrow(i)
+  local head=cards[1].content.children[1].content.children
+  return head[i].content
+end
+press(arrow(5)); assert(rowOf("Node11|") and rowOf("Node20") and not rowOf("Node10"))
+press(arrow(5)); assert(rowOf("Node23") and not rowOf("Node20"))
+has("No group",rowOf("Node23"))
+local count,make=0,StaticConstructObject
+StaticConstructObject=function(...) count=count+1; return make(...) end
+press(arrow(3)); for i=1,8 do tick() end
+assert(count==0 and rowOf("Node11|"),"pages reuse their rows")
+StaticConstructObject=make
+for i=#racks,4,-1 do racks[i]=nil end
+spawned()
+for i=1,4 do tick() end
+assert(rowOf("Node3") and not rowOf("Node4") and not content():find(" / 3",1,true))
+-- The rack menu belongs to the game.
+local service=object("Service")
+function service:IsVisible() return true end
+service.ModeSelector=object("Selector")
+local box=object("VerticalBox")
+box:add(service.ModeSelector)
+hud.RackServiceWidget=service
 timers[2]()
-local overlay=service.ModeSelector.parent
-local row=overlay.children[2].children[1].children
-assert(service.ModeSelector.visibility==1 and #overlay.children==2 and #row==4)
-assert(#service.GroupSelector.parent.children==1)
-for i,label in ipairs({"Projects","Mining","Cloud","AI Platform"}) do assert(row[i].content.text==label) end
-press(row[4])
-assert(A.read(racks[1])==25)
-press(row[4])
-assert(A.read(racks[1])==25,"selecting the active mode must be idempotent")
-local original=pc.ServerSetRackMode
-function pc:ServerSetRackMode() end
-press(row[3])
-assert(A.read(racks[1])==25,"rejected stock switch must preserve AI")
-pc.ServerSetRackMode=original
-press(row[2])
-assert(A.read(racks[1])==nil and commands[1][1]=="rack" and commands[1][3]==1)
-complete()
-press(row[4])
-assert(A.read(racks[1])==nil and commands[2][3]==0)
-complete()
-assert(A.read(racks[1])==25)
-press(row[1])
-assert(A.read(racks[1])==nil)
-inService=false
+assert(#box.children==1 and service.ModeSelector.visibility~=1)
+assert(not next(hooks),"no hooks into the rack menu")
 local ops=object("AgentConsole")
 hud.AgentConsoleWidget=ops
 function ops:IsVisible() return true end
@@ -161,41 +223,34 @@ local stack=object("VerticalBox")
 stack:add(compute.GroupBox)
 ops.Pages.active=compute
 timers[2]()
-local rowsByGroup=stack.children[2].children
-assert(compute.GroupBox.visibility==1 and #rowsByGroup==2)
-local groupA,groupB=rowsByGroup[1].children,rowsByGroup[2].children
-assert(groupA[1].content.text=="Group A  (2)" and groupB[5].content.text=="AI Platform")
-press(groupA[5])
-assert(A.read(racks[1])==25 and A.read(racks[2])==25 and A.read(racks[3])==nil)
-press(groupA[4])
-assert(commands[#commands][1]=="group" and commands[#commands][2]==1 and commands[#commands][3]==2)
-complete()
-assert(A.read(racks[1])==nil and A.read(racks[2])==nil)
-press(groupA[5])
-press(groupA[2])
-complete()
-assert(A.read(racks[1])==nil,"explicit stock selection cancels pending AI")
+assert(#stack.children==1 and compute.GroupBox.visibility~=1,"the group list belongs to the game")
+-- The platform page keeps the game's value. Only the track goes.
+local overview=object("Platform")
+overview.PlatformCard,overview.CapacityShare=object("Card"),object("Share")
+local slider=object("Slider")
+overview.CapacitySlider=slider
+for _,name in ipairs({"TrackSize","Bar","ThumbSize","TickLayer","MinIconBox","MaxIconBox","ValueSize"}) do
+  slider[name]=object(name)
+  slider[name].visibility=0
+end
+slider.visibility,overview.CapacityShare.visibility,slider.MinIconBox.visibility=0,0,1
+local scroll=object("ScrollBox")
+scroll:add(overview)
+ops.Pages.active=scroll
+local built,construct=0,StaticConstructObject
+StaticConstructObject=function(...) built=built+1; return construct(...) end
+timers[2]()
+local function hidden(on)
+  local state=on and 2 or 0
+  return slider.visibility==(on and 3 or 0) and slider.TrackSize.visibility==state and slider.Bar.visibility==state and
+    slider.ThumbSize.visibility==state and overview.CapacityShare.visibility==state and
+    slider.MinIconBox.visibility==1 and slider.ValueSize.visibility==0
+end
+assert(hidden(true))
 enabled=false
 timers[2]()
-assert(stack.children[2].visibility==1 and compute.GroupBox.visibility~=1)
+assert(hidden(false),"without routing the stock slider is back")
 enabled=true
 timers[2]()
-assert(stack.children[2].visibility==0 and compute.GroupBox.visibility==1)
-press(groupB[5])
-assert(A.read(racks[3])==25 and A.read(racks[1])==nil)
-local platform=object("Platform")
-platform.PlatformCard=object("Card")
-platform.CapacitySection=object("Section")
-stack:add(platform.CapacitySection)
-ops.Pages.active=platform
-timers[2]()
-press(stack.children[4].children[1])
-assert(lab.ActiveModelId==1)
-press(stack.children[4].children[2])
-assert(A.read(racks[3])==30)
-ops.Pages.active=compute
-timers[2]()
-assert(#stack.children==4)
-racks[1].GetTokensPerSecond=function() return 0 end
-assert(not pcall(A.change,{racks[1]},50))
-print("Simulated four-mode rack and Compute selectors, rejected switch, cancellation, stock fallback, model and saved label checks passed.")
+assert(hidden(true) and built==0 and #scroll.children==1,"nothing is added to the page")
+print("Systems page, stock rack and group selectors, refusals, untouched names, capacity value, and model checks passed.")

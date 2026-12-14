@@ -1,0 +1,9 @@
+{
+  "id": "FourthModeTest",
+  "name": "Fourth Rack Mode Test",
+  "version": "0.0.3",
+  "author": "MajinBarx",
+  "description": "Lab test, not for normal play. Lets one test rack use rack mode 3. Use a copied save only. Needs approval for code changes, game build 27358307 and a restart.",
+  "min_modkit": "0.5.0",
+  "multiplayer": "host_only"
+}

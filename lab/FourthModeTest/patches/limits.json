@@ -1,0 +1,24 @@
+{
+  "patches": [
+    {
+      "name": "Load mode 3 from a save",
+      "find": "80 F9 02 77 0E 88 8B D2 05 00 00 88 8B D3 05 00 00",
+      "offset": 2, "expect": "02", "replace": "03"
+    },
+    {
+      "name": "Load pending mode 3 from a save",
+      "find": "3C 02 77 17 3A 83 D2 05 00 00 74 0F 83 BB B4 04 00 00 FF",
+      "offset": 1, "expect": "02", "replace": "03"
+    },
+    {
+      "name": "Accept mode 3 in the request check",
+      "find": "41 80 FE 02 76 13 4C 8D 0D ?? ?? ?? ?? 4C 8D 05",
+      "offset": 3, "expect": "02", "replace": "03"
+    },
+    {
+      "name": "Accept mode 3 in the setter",
+      "find": "40 80 FF 02 0F 87 89 00 00 00 0F B6 83 D2 05 00 00",
+      "offset": 3, "expect": "02", "replace": "03"
+    }
+  ]
+}

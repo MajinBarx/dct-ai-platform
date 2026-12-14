@@ -2,24 +2,32 @@
 
 **English** · [Deutsch](docs/de/README.md) · [Français](docs/fr/README.md) · [Español](docs/es/README.md)
 
-AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet LTD. The goal is to make AI Platform an independent fourth workload alongside Projects, Mining and Cloud, selectable in both the rack and group mode controls. Assign racks or groups, choose a trained model and route a share of those racks' output into a separate reserve. The platform should serve from that reserve without spending company tokens or counting the same production twice.
+AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet LTD. The goal is to make AI Platform an independent fourth workload alongside Projects, Mining and Cloud, selectable in both the rack and group mode controls. Assign racks or groups and send all tokens of those racks to the platform. The platform should serve from that output without spending company tokens or counting the same production twice.
 
 Planned: only online, assigned racks set AI Platform’s serving capacity. Normal customer demand can grow past that limit. The platform should show unmet demand and prompt you to assign more racks. Spare racks should stay idle and generate no tokens while their capacity isn’t needed.
 
 [Experimental releases](https://github.com/jcodog/dct-ai-platform/releases) | [What we're building](docs/design.md) | [Setup and safe testing](docs/player-guide.md) | [Roadmap and acceptance checks](docs/roadmap.md) | [Maintainer guide](docs/releases.md)
 
+## Before you install
+
+- The mod changes game code in memory. It lets racks use a fourth mode, sends all their tokens to the platform instead of the company, keeps Cloud from taking them, and **replaces the platform's payment from company tokens** with the live output of its racks. Output that customers do not need right now is lost; nothing is stored. While the mod is active, a platform without assigned racks gets no tokens.
+- It only works on game build **27358307**. After a game update it stays off until a new version of the mod is released.
+- It needs two approvals from you: one for code changes and one for its DLL. See [setup](docs/player-guide.md).
+- Without the mod, AI Platform racks are normal Projects racks again. [Release them before you remove the mod](docs/player-guide.md#remove-the-mod).
+
 ## Status
 
 | Area | State |
 | --- | --- |
-| Four-choice selectors | The rack and Agent Ops > Compute group selectors offer AI Platform in 0.2.2. This is a mod-managed workaround: the game still stores a pinned, idle Projects rack |
-| Independent fourth workload | Not delivered. The four-choice UI does not make AI Platform a separate game workload |
-| Company > Systems > AI Platform and 0-100% split | Implemented. Starter-room empty states, larger-save responsiveness and clean navigation are still open for live testing |
-| Model selection and serving | The selector changes the game’s active trained model. An observable change in serving under comparable conditions has not been verified |
+| Four-choice selectors | The game's own mode selectors in the rack menu and in Agent Ops > Compute have AI Platform as a fourth choice. Both still need a check in the game |
+| Independent fourth workload | Implemented in 0.4.0 as a real rack mode. A [lab test](docs/fourth-mode.md) confirmed the mode itself in the game: the rack runs, the company earns nothing from it, and it survives a reload. A first in-game test of 0.4.0 on 2026-12-14 confirmed the menus, the token credits and the mode after a reload. With 0.4.1, a Cloud contract took another rack and left the AI Platform racks alone |
+| Company > Systems > AI Platform | Implemented. Starter-room empty states, larger-save responsiveness and clean navigation are still open for live testing |
+| Model selection and serving | The game always serves the platform with the best own model. With the mod the player can pick another one. In game, the choice was applied, stored and kept after a restart. Its effect on revenue has not been measured yet |
 | Per-rack routing and separate platform spending | Implemented in a build-specific DLL; automated tests passed. Real token flow, stock serving and revenue still need verification |
-| Save and reload | Assignments use rack-name markers. Reliable persistence still needs work: the reserve and spent counters currently reset on reload or map change |
+| Demand beyond the racks, idle spare racks | Open. Unused output is never credited or stored, but the racks keep running, and the game still keeps no more users than the capacity allows |
+| Save and reload | The game saves the mode with each rack. The mod only saves the chosen model, in `DCTMods/_PlatformProbe_models.txt` |
 | Multiplayer and catalogue listing | The manifest is host-only. Multiplayer behaviour and approval for this gameplay build are not verified |
 
-The current Windows gameplay ZIP includes a DLL and requires code-change approval. It replaces the older read-only AI Token Diagnostics build under the same `PlatformProbe` ID. [How the two builds differ](docs/player-guide.md#older-diagnostics-builds)
+The current Windows gameplay ZIP includes a DLL and requires DCT ModKit 0.5.2 and approval for both its code changes and its DLL. It replaces the older read-only AI Token Diagnostics build under the same `PlatformProbe` ID. [How the two builds differ](docs/player-guide.md#older-diagnostics-builds)
 
 Both projects are experimental. A published ZIP and passing automated tests do not mean that the gameplay, performance or multiplayer checks have passed. GitHub releases are separate from DCT Launcher catalogue approval.

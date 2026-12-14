@@ -1,16 +1,116 @@
 {
   "patches": [
     {
-      "name": "Split eligible rack output before company credit",
-      "find": "0F 5A C8 0F 57 C0 F3 41 0F 5A C2 F2 0F 59 C8 F2 41 0F 58 8D 68 01 00 00 F2 41 0F 11 8D 68 01 00 00",
-      "expect": "0F 5A C8 0F 57 C0 F3 41 0F 5A C2 F2 0F 59 C8 F2 41 0F 58 8D 68 01 00 00 F2 41 0F 11 8D 68 01 00 00",
-      "replace": "0F 5A C8 0F 57 C0 F3 41 0F 5A C2 F2 0F 59 C8 F2 41 0F 58 8D 68 01 00 00 F2 41 0F 11 8D 68 01 00 00"
+      "name": "Credit platform racks in the production tick",
+      "find": "C7 85 9C 00 00 00 80 00 00 00 C7 85 A0 00 00 00 FF FF FF FF E8 FD C0 FE FF",
+      "offset": 0,
+      "expect": "C7 85 9C 00 00 00 80 00 00 00 C7 85 A0 00 00 00 FF FF FF FF E8 FD C0 FE FF",
+      "replace": "C7 85 9C 00 00 00 80 00 00 00 C7 85 A0 00 00 00 FF FF FF FF E8 FD C0 FE FF"
     },
     {
       "name": "Pay serving requests from assigned output",
       "find": "49 8B 8F C0 04 00 00 49 8B 87 A8 04 00 00 48 85 C9 49 0F 48 CD 48 3B C1 48 0F 4C C8 48 85 C9 48 0F 4F F9 48 3B F7 48 0F 4C FE 48 85 FF 7E 30 48 8B D7 49 8B CF E8 A0 61 0C 00 84 C0 75 21",
+      "offset": 0,
       "expect": "49 8B 8F C0 04 00 00 49 8B 87 A8 04 00 00 48 85 C9 49 0F 48 CD 48 3B C1 48 0F 4C C8 48 85 C9 48 0F 4F F9 48 3B F7 48 0F 4C FE 48 85 FF 7E 30 48 8B D7 49 8B CF E8 A0 61 0C 00 84 C0 75 21",
       "replace": "49 8B 8F C0 04 00 00 49 8B 87 A8 04 00 00 48 85 C9 49 0F 48 CD 48 3B C1 48 0F 4C C8 48 85 C9 48 0F 4F F9 48 3B F7 48 0F 4C FE 48 85 FF 7E 30 48 8B D7 49 8B CF E8 A0 61 0C 00 84 C0 75 21"
+    },
+    {
+      "name": "See platform racks while racks are listed",
+      "find": "F6 46 5D 02 75 40 48 8B 06 48 8B CE FF 90 78 07 00 00 84 C0 74 30 41 8B 4E 08 48 8B",
+      "offset": 6,
+      "expect": "48 8B 06 48 8B CE FF 90 78 07 00 00",
+      "replace": "48 8B 06 48 8B CE FF 90 78 07 00 00"
+    },
+    {
+      "name": "Keep Cloud away from platform racks",
+      "find": "F6 43 5D 02 0F 85 7D 00 00 00 48 8B 03 48 8B CB FF 90 A0 07 00 00 84 C0 74 6D 48 8B CB E8 BA 43 27 00 84 C0 74 61",
+      "offset": 10,
+      "expect": "48 8B 03 48 8B CB FF 90 A0 07 00 00",
+      "replace": "48 8B 03 48 8B CB FF 90 A0 07 00 00"
+    },
+    {
+      "name": "Load mode 3 from a save",
+      "find": "80 F9 02 77 0E 88 8B D2 05 00 00 88 8B D3 05 00 00",
+      "offset": 2,
+      "expect": "02",
+      "replace": "02"
+    },
+    {
+      "name": "Load pending mode 3 from a save",
+      "find": "3C 02 77 17 3A 83 D2 05 00 00 74 0F 83 BB B4 04 00 00 FF",
+      "offset": 1,
+      "expect": "02",
+      "replace": "02"
+    },
+    {
+      "name": "Accept mode 3 in the request check",
+      "find": "41 80 FE 02 76 13 4C 8D 0D C7 B3 D5 03 4C 8D 05",
+      "offset": 3,
+      "expect": "02",
+      "replace": "02"
+    },
+    {
+      "name": "Accept mode 3 in the setter",
+      "find": "40 80 FF 02 0F 87 89 00 00 00 0F B6 83 D2 05 00 00",
+      "offset": 3,
+      "expect": "02",
+      "replace": "02"
+    },
+    {
+      "name": "Offer AI Platform in the group selector",
+      "find": "8B 44 24 7C 89 54 24 58 48 8D 54 24 50",
+      "offset": 0,
+      "expect": "8B 44 24 7C 89 54 24 58 48 8D 54 24 50",
+      "replace": "8B 44 24 7C 89 54 24 58 48 8D 54 24 50"
+    },
+    {
+      "name": "Count platform racks apart from Cloud racks",
+      "find": "0F B6 83 D2 05 00 00 3B C1 0F 42 C8 33 C0 85 C9 0F 45 C1 B9 02 00 00 00 FF 44 87 08 0F B6 83 D3 05 00 00 3B C1 0F 42 C8 33 C0 85 C9 0F 45 C1 33 C9 FF 44 87 14",
+      "offset": 0,
+      "expect": "0F B6 83 D2 05 00 00 3B C1 0F 42 C8 33 C0 85 C9 0F 45 C1 B9 02 00 00 00 FF 44 87 08 0F B6 83 D3 05 00 00 3B C1 0F 42 C8 33 C0 85 C9 0F 45 C1 33 C9 FF 44 87 14",
+      "replace": "0F B6 83 D2 05 00 00 3B C1 0F 42 C8 33 C0 85 C9 0F 45 C1 B9 02 00 00 00 FF 44 87 08 0F B6 83 D3 05 00 00 3B C1 0F 42 C8 33 C0 85 C9 0F 45 C1 33 C9 FF 44 87 14"
+    },
+    {
+      "name": "Show AI Platform for a platform group",
+      "find": "41 83 FC FF 75 19 48 8D 4D D0 E8 44 8C 06 00",
+      "offset": 0,
+      "expect": "41 83 FC FF 75 19 48 8D 4D D0 E8 44 8C 06 00",
+      "replace": "41 83 FC FF 75 19 48 8D 4D D0 E8 44 8C 06 00"
+    },
+    {
+      "name": "Accept mode 3 in the group selector",
+      "find": "02 0F 87 C5 00 00 00 48 8D 8B 80 00 00",
+      "offset": 0,
+      "expect": "02",
+      "replace": "02"
+    },
+    {
+      "name": "Offer AI Platform in the rack's mode selector",
+      "find": "89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34",
+      "offset": 0,
+      "expect": "89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34",
+      "replace": "89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34"
+    },
+    {
+      "name": "Accept mode 3 in the rack's mode selector",
+      "find": "02 0F 87 B0 02 00 00 C7 44 24 40 FF FF",
+      "offset": 0,
+      "expect": "02",
+      "replace": "02"
+    },
+    {
+      "name": "Keep the platform's capacity readable without Projects racks",
+      "find": "76 3B E8 94 34 FE FB 4C 89 64 24 30 48",
+      "offset": 0,
+      "expect": "76 3B",
+      "replace": "76 3B"
+    },
+    {
+      "name": "Run the platform on the model the player chose",
+      "find": "0F 1F 44 00 00 44 39 79 20 7E 13 48 85 FF 74 0B F3 0F 10 47 34 0F 2F 41 34 73 03 48 8B F9 48 83 C1 78 48 3B CA 75 DE",
+      "offset": 0,
+      "expect": "0F 1F 44 00 00 44 39 79 20 7E 13 48 85 FF 74 0B F3 0F 10 47 34 0F 2F 41 34 73 03 48 8B F9 48 83 C1 78 48 3B CA 75 DE",
+      "replace": "0F 1F 44 00 00 44 39 79 20 7E 13 48 85 FF 74 0B F3 0F 10 47 34 0F 2F 41 34 73 03 48 8B F9 48 83 C1 78 48 3B CA 75 DE"
     }
   ]
 }

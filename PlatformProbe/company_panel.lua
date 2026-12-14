@@ -59,6 +59,35 @@ local red=color(1,.29,.22)
 local navy=color(.002,.006,.018)
 local active=color(.004,.033,.105)
 local surface=color(.006,.016,.041)
+-- The game's own look. DCT.ui came with a later ModKit, so there are values for every case.
+local function look()
+  local s=get(function() return DCT.ui.style() end) or {}
+  local function c(r,g,b,a) return {R=r,G=g,B=b,A=a or 1} end
+  local style={Text=c(.888,.922,1),TextSubtle=c(.402,.491,.645),TextMuted=c(.238,.296,.413),AccentBright=c(.051,.515,1),
+    Success=c(.034,.651,.188),Warning=c(1,.552,.047),Danger=c(1,.156,.156),CornerRadius=12,SmallCornerRadius=8}
+  for k in pairs(style) do style[k]=s[k] or style[k] end
+  style.Lab,style.LabText,style.Mining,style.TrackFill=c(.352,.156,1),c(.515,.352,1),c(1,.287,.03),c(.012,.033,.084)
+  style.font=s.font
+  -- The same numbers as in the game: Card 1, Inset 2. Primary 0, Secondary 1, Tab 2.
+  local panels,buttons=s.panels or {},s.buttons or {}
+  local line=c(.027,.107,.323,.55)
+  style.panel={Card=panels[1] or {fill=c(.0018,.0056,.0137,.96),outline=line,width=1},
+    Inset=panels[2] or {fill=c(.004,.012,.033),outline=line,width=1}}
+  local function solid(b)
+    b.fill.A,b.outline.A=1,1
+    if b.hover then b.hover.A=1 end
+    return b
+  end
+  local function button(i,fill,hover,outline)
+    local b=buttons[i]
+    return solid(b and {fill=c(b.fill.R,b.fill.G,b.fill.B),hover=c(b.hover.R,b.hover.G,b.hover.B),
+      outline=c(b.outline.R,b.outline.G,b.outline.B),text=b.text} or {fill=fill,hover=hover,outline=outline,text=style.Text})
+  end
+  style.button={Primary=button(0,c(.003,.231,1),c(.012,.32,1),c(.051,.515,1)),
+    Secondary=button(1,c(.0024,.007,.0212),c(.006,.03,.09),c(.027,.107,.323))}
+  style.tab={selected=c(.003,.032,.11),hover=c(.005,.015,.04),outline=c(.026,.21,.52)}
+  return style
+end
 local function pad(x,y) return {Left=x,Right=x,Top=y,Bottom=y} end
 local function tint(w,c) w:SetColorAndOpacity({SpecifiedColor=c,ColorUseRule=0}) end
 local function mount(menu,f,options,heading)
@@ -91,11 +120,44 @@ local function mount(menu,f,options,heading)
     w:SetContent(content)
     return w
   end
-  local function control(label,side)
+  local function control(label)
     local caption=text(label,15,muted,true)
-    local w=box(caption,side and navy or surface,side and {Left=45,Top=10,Bottom=10,Right=8} or pad(18,8))
+    local w=box(caption,surface,pad(18,8))
     w:SetVisibility(0)
-    return {widget=w,caption=caption,side=side}
+    return {widget=w,caption=caption}
+  end
+  local style=look()
+  local function rounded(fill,outline,radius,width,padding)
+    local w=new("Border")
+    -- Only looks: without it the box has square corners.
+    get(function()
+      local brush=w.Background
+      brush.OutlineSettings.CornerRadii={X=radius,Y=radius,Z=radius,W=radius}
+      brush.OutlineSettings.RoundingType=0
+      brush.OutlineSettings.Width=width
+      brush.OutlineSettings.Color.SpecifiedColor=outline
+      brush.TintColor.SpecifiedColor={R=1,G=1,B=1,A=1}
+      brush.DrawAs=4
+    end)
+    w:SetBrushColor(fill)
+    w:SetPadding(padding)
+    return w
+  end
+  -- An outline cannot change once it is on screen. Two boxes, one inside the other, can.
+  local function frame(content,radius,padding,centred)
+    local clear={R=0,G=0,B=0,A=0}
+    local outer,inner=rounded(clear,clear,radius,0,pad(1,1)),rounded(clear,clear,radius-1,0,padding)
+    -- A box passes its alignment on only when the content comes in.
+    inner:SetVerticalAlignment(2)
+    if centred then inner:SetHorizontalAlignment(2) end
+    inner:SetContent(content)
+    inner:SetVisibility(3)
+    outer:SetContent(inner)
+    outer:SetVisibility(0)
+    return {outer=outer,inner=inner,paint=function(fill,outline)
+      outer:SetBrushColor(outline)
+      inner:SetBrushColor(fill)
+    end}
   end
   local stock={}
   get(function()
@@ -116,46 +178,84 @@ local function mount(menu,f,options,heading)
     dst.Font.TypefaceFontName=src.Font.TypefaceFontName
     dst.Font.Size=src.Font.Size
   end
-  local function decorate(tab,choice)
-    if not choice.glyph or not utf8 then return end
+  local function glyphs()
     for _,item in ipairs(stock) do
-      if valid(item) and valid(item.IconGlyph) and valid(item.IconGlyph.Font.FontObject) then
-        local like=item.IconGlyph
-        local glyph=utf8.char(choice.glyph)
-        local lib=StaticFindObject("/Script/Engine.Default__KismetStringLibrary")
-        if valid(lib) and lib:Len(glyph)~=1 then return end
-        local line,holder=new("HorizontalBox"),new("SizeBox")
-        local icon=text(glyph,16,muted,false)
-        copyFont(icon,like)
-        if valid(item.LabelText) then copyFont(tab.caption,item.LabelText) end
-        local box=like:GetParent()
-        local width=valid(box) and get(function() return box.WidthOverride end)
-        holder:SetWidthOverride(type(width)=="number" and width>0 and width or 20)
-        local slot=holder:SetContent(icon)
-        if valid(slot) then slot:SetHorizontalAlignment(2); slot:SetVerticalAlignment(2) end
-        line:AddChildToHorizontalBox(holder):SetPadding({Left=0,Right=10,Top=0,Bottom=0})
-        tab.widget:SetContent(line)
-        line:AddChildToHorizontalBox(tab.caption):SetVerticalAlignment(2)
-        tab.widget:SetPadding({Left=15,Top=10,Right=6,Bottom=10})
-        tab.icon=icon
-        return true
-      end
+      if valid(item) and valid(item.IconGlyph) and valid(item.IconGlyph.Font.FontObject) then return item end
     end
   end
+  local function glyph(code)
+    if not code or not utf8 then return end
+    local value=utf8.char(code)
+    local lib=StaticFindObject("/Script/Engine.Default__KismetStringLibrary")
+    if not valid(lib) or lib:Len(value)==1 then return value end
+  end
+  local function sized(child,width,height)
+    local holder=new("SizeBox")
+    if width then holder:SetWidthOverride(width) end
+    if height then holder:SetHeightOverride(height) end
+    holder:SetContent(child)
+    return holder
+  end
+  -- An entry like the game's own: icon, name and a bar on the left of the open page.
+  local function entry(option)
+    local like,tab=glyphs(),{option=option}
+    tab.caption=text(option.title,15,style.TextSubtle,true)
+    if like and valid(like.LabelText) then copyFont(tab.caption,like.LabelText) end
+    local value=glyph(option.glyph)
+    local line=new("HorizontalBox")
+    tab.accent=rounded(style.AccentBright,style.AccentBright,1,0,pad(0,0))
+    tab.accent:SetRenderOpacity(0)
+    local slot=line:AddChildToHorizontalBox(sized(tab.accent,3,28))
+    slot:SetVerticalAlignment(2)
+    tab.icon=text(like and value or "",16,style.TextSubtle,false)
+    if like and value then copyFont(tab.icon,like.IconGlyph)
+    elseif option.glyph then DCT.log("Stock icon slot unavailable for %s",option.title) end
+    local holder=new("SizeBox")
+    holder:SetWidthOverride(22)
+    slot=holder:SetContent(tab.icon)
+    if valid(slot) then slot:SetHorizontalAlignment(2); slot:SetVerticalAlignment(2) end
+    slot=line:AddChildToHorizontalBox(holder)
+    slot:SetPadding({Left=14,Top=0,Right=15,Bottom=0})
+    slot:SetVerticalAlignment(2)
+    line:AddChildToHorizontalBox(tab.caption):SetVerticalAlignment(2)
+    tab.frame=frame(line,style.SmallCornerRadius,pad(0,0))
+    tab.widget=tab.frame.outer
+    tab.style=style
+    return tab
+  end
   local sidebar=new("VerticalBox")
-  sidebar:AddChildToVerticalBox(text("SYSTEMS",13,muted,true)):SetPadding(pad(12,10))
+  sidebar:AddChildToVerticalBox(text("SYSTEMS",13,style.TextMuted,true)):SetPadding({Left=21,Top=8,Right=8,Bottom=6})
   local tabs={}
   for i,option in ipairs(options) do
-    local tab=control(option.title,true)
-    if option.glyph and not get(function() return decorate(tab,option) end) then
-      DCT.log("Stock icon slot unavailable for %s",option.title)
-    end
-    tab.accent=box(tab.widget,navy,{Left=3,Top=0,Right=0,Bottom=0})
-    sidebar:AddChildToVerticalBox(tab.accent)
+    local tab=entry(option)
+    sidebar:AddChildToVerticalBox(sized(tab.widget,nil,44)):SetPadding({Left=8,Top=0,Right=8,Bottom=8})
     tabs[i]=tab
   end
   local function makePage(option,index,page)
     assert(valid(menu) and valid(page),"Expired Company tree")
+    local like=option.mount and glyphs()
+    if option.mount then
+      local custom=option.mount({page=page,new=new,style=style,tint=tint,box=rounded,frame=frame,
+        text=function(value,size,c,face)
+          local w=text(value,size,c,face)
+          if face and valid(font) then w.Font.TypefaceFontName=FName(face) end
+          return w
+        end,
+        icon=function(code,size,c)
+          local w=text(like and glyph(code) or "",size,c)
+          if like then
+            w.Font.FontObject=like.IconGlyph.Font.FontObject
+            w.Font.TypefaceFontName=like.IconGlyph.Font.TypefaceFontName
+          end
+          return w
+        end,
+        panel=function(kind,radius,padding)
+          local p=style.panel[kind]
+          return rounded(p.fill,p.outline,radius,p.width,padding)
+        end,
+        button=function(kind) return style.button[kind] end})
+      return {custom=custom,option=option,index=index,page=page,scroll=custom.root,rows={},number=1}
+    end
     local toolbar=new("HorizontalBox")
     local first,second,prev,nextPage=control(option.first),control(option.second),control("Previous"),control("Next")
     local position=text("",13,muted,false)
@@ -267,23 +367,34 @@ local function mount(menu,f,options,heading)
     for _,panel in ipairs(panels) do panel.page:RemoveFromParent() end
     error(err)
   end
-  return {stands={TitleText=new("TextBlock"),SubtitleText=new("TextBlock")},makePage=makePage,stock=stock,menu=menu,rail=f.Rail,header=valid(heading) and heading or menu.Header,pages=f.Pages,sidebar=sidebar,tabs=tabs,panels=panels}
+  return {stands={TitleText=new("TextBlock"),SubtitleText=new("TextBlock")},makePage=makePage,stock=stock,style=style,glyph=glyph,menu=menu,rail=f.Rail,header=valid(heading) and heading or menu.Header,pages=f.Pages,sidebar=sidebar,tabs=tabs,panels=panels}
 end
 
+local CLEAR={R=0,G=0,B=0,A=0}
+local function paintTab(tab,selected)
+  if not valid(tab.widget) or not valid(tab.caption) then return end
+  local hover=tab.widget:IsHovered()
+  local state=selected and 2 or hover and 1 or 0
+  if tab.state==state then return end
+  tab.state=state
+  local look=tab.style
+  tab.frame.paint(selected and look.tab.selected or hover and look.tab.hover or CLEAR,selected and look.tab.outline or CLEAR)
+  tab.accent:SetRenderOpacity(selected and 1 or 0)
+  tint(tab.caption,(selected or hover) and look.Text or look.TextSubtle)
+  tint(tab.icon,selected and look.AccentBright or hover and look.Text or look.TextSubtle)
+end
 local function paint(control,selected)
   if not valid(control.widget) or not valid(control.caption) then return end
   local hover=control.widget:IsHovered()
   local state=selected and 2 or hover and 1 or 0
   if control.state==state then return end
   control.state=state
-  control.widget:SetBrushColor(state>0 and active or control.side and navy or surface)
-  if valid(control.accent) then control.accent:SetBrushColor(selected and blue or navy) end
-  local fg=selected and gold or hover and ink or muted
-  tint(control.caption,fg)
-  if valid(control.icon) then tint(control.icon,fg) end
+  control.widget:SetBrushColor(state>0 and active or surface)
+  tint(control.caption,selected and gold or hover and ink or muted)
 end
 local function header(s)
   local choice=s.current.option
+  if not choice.icon then choice.icon=s.glyph(choice.glyph) end
   for _,part in ipairs(s.texts) do
     local value=choice[part.key] or ""
     if valid(part.widget) and part.widget:GetText():ToString()~=value then
@@ -302,8 +413,8 @@ local function header(s)
       end
       item.Button:SetSelected(false)
       -- Stock rail text and glyphs retain their own selected colour.
-      if valid(item.LabelText) then tint(item.LabelText,muted) end
-      if valid(item.IconGlyph) then tint(item.IconGlyph,muted) end
+      if valid(item.LabelText) then tint(item.LabelText,s.style.TextSubtle) end
+      if valid(item.IconGlyph) then tint(item.IconGlyph,s.style.TextSubtle) end
       if valid(item.SelectedBar) then item.SelectedBar:SetRenderOpacity(0) end
     end
   end
@@ -328,8 +439,8 @@ local function close(s)
   if valid(s.selected) then
     if valid(s.selected.Button) and not moved then
       s.selected.Button:SetSelected(true)
-      if valid(s.selected.LabelText) then tint(s.selected.LabelText,gold) end
-      if valid(s.selected.IconGlyph) then tint(s.selected.IconGlyph,gold) end
+      if valid(s.selected.LabelText) then tint(s.selected.LabelText,s.style.Text) end
+      if valid(s.selected.IconGlyph) then tint(s.selected.IconGlyph,s.style.AccentBright) end
     end
     if valid(s.selected.SelectedBar) then s.selected.SelectedBar:SetRenderOpacity(s.opacity) end
   end
@@ -340,7 +451,7 @@ local function open(s)
   s.hidden,s.texts,s.selected={},{},nil
   s.open=true
   if valid(s.header) then
-    for field,key in pairs({TitleText="title",SubtitleText="subtitle"}) do
+    for field,key in pairs({TitleText="title",SubtitleText="subtitle",TileGlyph="icon"}) do
       local w=s.header[field]
       if key=="title" then
         local titleBox=s.header.TitleBox
@@ -364,7 +475,7 @@ local function open(s)
         end
       end
     end
-    for _,field in ipairs({"ActionStack","TileBox"}) do
+    for _,field in ipairs({"ActionStack"}) do
       local w=s.header[field]
       if valid(w) then table.insert(s.hidden,{widget=w,visibility=w:GetVisibility()}) end
     end
@@ -372,6 +483,7 @@ local function open(s)
 end
 local PAGE_SIZE=14
 local function display(s,number)
+  if s.custom then s.custom.show(s.view,s.failure); return end
   local view=s.view
   if view and view.action and view.action~=s.action and valid(s.second.caption) then
     s.second.caption:SetText(FText(view.action))
@@ -432,7 +544,7 @@ local function selectTab(s,index)
   s.current=panel
   s.pages:SetActiveWidget(panel.page)
   header(s)
-  for i,tab in ipairs(s.tabs) do paint(tab,i==index) end
+  for i,tab in ipairs(s.tabs) do paintTab(tab,i==index) end
   if panel.scroll then
     if panel.failure then panel.failure=nil; panel.elapsed=panel.option.refresh end
     if not panel.view or not panel.completed or os.time()-panel.completed>=panel.option.refresh/1000 then
@@ -482,6 +594,13 @@ function M.start(option)
     if not s.open then return end
     if valid(s.rail) and s.rail:IsHovered() then close(s); return end
     local panel=s.current
+    if panel.custom then
+      if not valid(panel.page) or not valid(panel.scroll) then return end
+      local result=panel.custom.click()
+      if result=="retry" then panel.failure=nil; display(panel) end
+      if result=="retry" or result=="done" then panel.task,panel.elapsed=nil,panel.option.refresh end
+      return
+    end
     if not valid(panel.page) or not valid(panel.scroll) or not valid(panel.first.widget) or not valid(panel.second.widget) then return end
     for _,entry in ipairs(panel.rows) do
       if entry.key and valid(entry.widget) and entry.widget:IsHovered() then
@@ -534,7 +653,7 @@ function M.start(option)
       DCT.log("Systems mounted in Company")
     end
     if s.open and not same(s.pages:GetActiveWidget(),s.current.page) then close(s) end
-    for i,tab in ipairs(s.tabs) do paint(tab,s.open and s.current.index==i) end
+    for i,tab in ipairs(s.tabs) do paintTab(tab,s.open and s.current.index==i) end
     if not s.open then return end
     local panel=s.current
     if not panel.scroll then
@@ -552,9 +671,11 @@ function M.start(option)
       panel.task,panel.view,panel.failure,panel.elapsed=nil,nil,nil,panel.option.refresh
       display(panel,1)
     end
-    paint(panel.first,panel.section=="supply")
-    if panel.showSecond then paint(panel.second,panel.section=="drain") end
-    if panel.total>1 then paint(panel.prev,false); paint(panel.nextPage,false) end
+    if not panel.custom then
+      paint(panel.first,panel.section=="supply")
+      if panel.showSecond then paint(panel.second,panel.section=="drain") end
+    end
+    if panel.total and panel.total>1 then paint(panel.prev,false); paint(panel.nextPage,false) end
     panel.elapsed=panel.elapsed+25
     if not panel.task and not panel.failure and not panel.pending and panel.elapsed>=panel.option.refresh then
       panel.task=panel.option.render
@@ -579,7 +700,7 @@ function M.start(option)
         display(panel,panel.number)
       end
     end
-    paintRows(panel)
+    if panel.custom then panel.custom.tick() else paintRows(panel) end
   end
   local idle=4
   DCT.every(25,function()

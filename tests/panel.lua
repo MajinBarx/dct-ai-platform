@@ -128,14 +128,15 @@ assert(#root.Rail.ItemBox.children==0)
 open=true; tick(5)
 local sidebar=root.Rail.ItemBox.children[1]
 local tab,ai=sidebar.children[2].content,sidebar.children[3].content
+local function part(entry,i) return entry.content.content.children[i] end
 local page=root.Pages.children[2]
-local icon=tab.content.children[1].content
-local chip=ai.content.children[1].content
+local icon,chip=part(tab,2).content,part(ai,2).content
+local bar=part(tab,1).content
 assert(icon.text==utf8.char(0xEB3B) and chip.text==utf8.char(0xE322))
 assert(icon.Font.FontObject==stockFont and chip.Font.Size==16)
 local plain=icon.tint
 tab.hovered=true;tick(5)
-assert(icon.tint~=plain and icon.tint==tab.content.children[2].tint)
+assert(icon.tint~=plain and icon.tint==part(tab,3).tint)
 tab.hovered=false
 local attempts=0
 module.start({order=0,title="Late",refresh=1200,first="Late",second="Late",render=function()
@@ -152,7 +153,7 @@ root.Header.TitleText:SetText("Build")
 root.Header.SubtitleText:SetText("Build subtitle")
 assert(root.Pages.active==page and renders==1 and title.text=="Cooling")
 assert(stock.Button.selected==false and stock.SelectedBar.opacity==0)
-assert(subtitle.text=="Lines" and icon.tint.G==.56)
+assert(subtitle.text=="Lines" and icon.tint.G==.515 and bar.opacity==1 and part(tab,3).tint.G==.922,"stock blue, not gold")
 assert(#page.children[2].children<=5)
 tick(16)
 assert(#page.children[2].children==14)
@@ -179,7 +180,7 @@ press(ai); tick(2)
 local aiToolbar=aiPage.children[1].children
 assert(aiToolbar[1].content.text=="Diagnostics")
 assert(root.Pages.active==aiPage and firstCell()=="Company production")
-assert(title.text=="AI Token Diagnostics" and chip.tint.G==.56 and icon.tint.G~=.56)
+assert(title.text=="AI Token Diagnostics" and chip.tint.G==.515 and icon.tint.G~=.515 and bar.opacity==0)
 press(aiToolbar[2]); assert(actions==1)
 press(tab)
 assert(root.Pages.active==page and firstCell()=="Sewer","restore the independent drainage view")

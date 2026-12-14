@@ -70,7 +70,7 @@ def pack(mod, tag, gameplay=False):
     if gameplay:
         from build_platform import build
         files["company_panel.lua"] = release_source((ROOT / mod / "company_panel.lua").read_bytes())
-        files["platform.dll"], files["patches/production.json"] = build(ROOT)
+        files["dll/platform.dll"], files["patches/production.json"] = build(ROOT)
     with zipfile.ZipFile(out, "w") as archive:
         for name, data in sorted(files.items()):
             entry = zipfile.ZipInfo(f"{mod}/{name}", (1980, 1, 1, 0, 0, 0))
@@ -78,7 +78,29 @@ def pack(mod, tag, gameplay=False):
     with zipfile.ZipFile(out) as archive:
         if archive.testzip() or {name: archive.read(f"{mod}/{name}") for name in files} != files:
             raise ValueError("ZIP failed verification")
-    print(f"{hashlib.sha256(out.read_bytes()).hexdigest()}  {out.relative_to(ROOT).as_posix()}")
+    sums = [f"{hashlib.sha256(out.read_bytes()).hexdigest()}  {out.name}"]
+    if gameplay:
+        sums.append(f"{hashlib.sha256(files['dll/platform.dll']).hexdigest()}  {mod}/dll/platform.dll")
+        sums.append(f"# Line for DCTMods/dll_mods.txt: {approval(mod, files['dll/platform.dll'])}")
+    (ROOT / "dist" / f"{expected}.sha256").write_text("\n".join(sums) + "\n", encoding="utf-8", newline="\n")
+    print("\n".join(sums))
+    return files
+
+
+def approval(mod, dll):
+    """ModKit's checksum over the dll folder: name, size and content of every DLL."""
+    return f"{mod}@" + hashlib.sha256(f"platform.dll\n{len(dll)}\n".encode() + dll).hexdigest()
+
+
+def verify(published, files):
+    """Compare a published ZIP with what this source tree builds."""
+    with zipfile.ZipFile(published) as archive:
+        theirs = {name: archive.read(name) for name in archive.namelist()}
+    ours = {f"{MOD}/{name}": data for name, data in files.items()}
+    different = sorted(name for name in ours.keys() | theirs.keys() if ours.get(name) != theirs.get(name))
+    if different:
+        raise ValueError("differs from this source: " + ", ".join(different))
+    print(f"{Path(published).name} matches this source tree")
 
 
 if __name__ == "__main__":
@@ -86,10 +108,13 @@ if __name__ == "__main__":
     parser.add_argument("--test-release-mode", action="store_true")
     parser.add_argument("--tag", help="refuse to package if this tag disagrees with mod.json")
     parser.add_argument("--gameplay", action="store_true", help="experimental Windows build with native platform accounting")
+    parser.add_argument("--verify", metavar="ZIP", help="rebuild and compare with a published gameplay ZIP")
     args = parser.parse_args()
     try:
         if args.test_release_mode:
             test_release_mode()
-        pack(MOD, args.tag, args.gameplay)
+        files = pack(MOD, args.tag, args.gameplay or bool(args.verify))
+        if args.verify:
+            verify(args.verify, files)
     except (ValueError, OSError, zipfile.BadZipFile) as error:
         parser.exit(1, f"{error}\n")

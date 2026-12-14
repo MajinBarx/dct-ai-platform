@@ -1,11 +1,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
-#include <cwchar>
 
-static double reserved;
-static int64_t spent;
+// The platform lives on what its racks produce right now. Output nobody uses is lost.
+static double output;     // tokens per second of all platform racks in the last tick
+static double available;  // at most one second of output, see collect()
 
 template<class T> static T readField(const char* object, size_t offset) {
     T value;
@@ -13,68 +15,233 @@ template<class T> static T readField(const char* object, size_t offset) {
     return value;
 }
 
-// Host save stores the percentage and previous pin in the rack's custom label.
-// The stock loop has already checked power, working state, connectivity and TPS.
-extern "C" void contribute(float rate, float seconds, const char* rack, char* projects) {
-    double credit = double(rate) * seconds;
-    if (readField<int>(rack, 0x4b4) == -1 && rack[0x4b8] &&
-        rack[0x5d2] == 0 && rack[0x5d3] == 0 && credit > 0 && std::isfinite(credit)) {
-        auto s = readField<const wchar_t*>(rack, 0x3b0);
-        if (s && readField<int>(rack, 0x3b8) >= 11 && !wcsncmp(s,L"[AI",3) && (s[3]==L' ' || s[3]==L':') &&
-            s[4]>=48 && s[4]<=49 && s[5]>=48 && s[5]<=57 && s[6]>=48 && s[6]<=57 &&
-            s[7]=='%' && s[8]==']' && s[9]==' ') {
-            int pct = (s[4]-48)*100 + (s[5]-48)*10 + s[6]-48;
-            if (pct <= 100) {
-                double part = credit * (pct / 100.0);
-                reserved += part;
-                credit -= part;
-            }
-        }
-    }
-    auto total = readField<double>(projects,0x168) + credit;
-    memcpy(projects+0x168,&total,sizeof total);
+// Rack mode 3 is AI Platform. The game itself only knows 0 to 2.
+static const char PLATFORM_MODE = 3;
+static bool isPlatform(const char* rack) { return rack[0x5d2] == PLATFORM_MODE; }
+
+using RackCheck = bool (*)(const char*);
+static bool stockCheck(const char* rack, size_t slot) {
+    return readField<RackCheck>(readField<const char*>(rack, 0), slot)(rack);
+}
+
+// All output of a platform rack goes to the platform, nothing to the company.
+// The same conditions as for a Projects rack: powered, not broken, has output.
+static void contribute(const char* rack) {
+    if (!rack[0x4b0] || rack[0x5d0]) return;
+    double rate = readField<float>(rack, 0x554);
+    if (rate > 0 && std::isfinite(rate)) output += rate;
+}
+
+// The production tick lists all Projects racks once. While it does, the same
+// walk over the racks also credits the platform racks, which the list leaves out.
+using ListRacks = void* (*)(char* projects, void* list);
+static ListRacks listRacks;
+static bool producing;
+
+// The game lets the player set how many tokens per second the platform may use, and
+// keeps no more users than that. Its limit counts Projects racks only. Platform racks
+// decide this now, so the setting always follows their output.
+static void setCapacity(const char* projects) {
+    auto state = readField<const char*>(projects, 0xa8);
+    auto platform = state ? readField<char*>(state, 0x3c8) : nullptr;
+    if (!platform || !platform[0xd0]) return;  // not founded yet
+    auto capacity = float(output);
+    memcpy(platform+0xe8,&capacity,sizeof capacity);
+}
+
+extern "C" void* collect(char* projects, void* list, float seconds, int paused) {
+    if (paused || !(seconds > 0) || !std::isfinite(seconds)) return listRacks(projects, list);
+    output = 0;
+    producing = true;
+    auto result = listRacks(projects, list);
+    producing = false;
+    // The game serves customers right after this, in whole tokens. Without one second
+    // of slack, short ticks and slow racks would be rounded down to nothing.
+    double most = output > 0 ? std::max(1.0, output * std::max(1.0f, seconds)) : 0;
+    available = std::min(available + output * seconds, most);
+    setCapacity(projects);
+    return result;
+}
+
+extern "C" bool takesProjects(const char* rack) {
+    if (producing && isPlatform(rack)) contribute(rack);
+    return stockCheck(rack, 0x778);
+}
+
+// Cloud's list of racks it may use. Includes racks about to become platform racks.
+extern "C" bool servesCloud(const char* rack) {
+    return !isPlatform(rack) && rack[0x5d3] != PLATFORM_MODE && stockCheck(rack, 0x7a0);
 }
 
 extern "C" int64_t serve(int64_t requested) {
-    if (requested <= 0 || reserved < 1) return 0;
-    auto paid = reserved >= double(requested) ? requested : int64_t(reserved);
-    reserved -= paid;
-    spent += paid;
+    if (requested <= 0 || available < 1) return 0;
+    auto paid = available >= double(requested) ? requested : int64_t(available);
+    available -= double(paid);
     return paid;
 }
 
-#ifdef ACCOUNTING_TEST
-#include <cassert>
-extern "C" void testRack(float,float,const char*,char*);
-extern "C" int64_t testPlatform(int64_t);
-int main() {
-    char rack[0x710]{}, projects[0x200]{};
-    wchar_t label[32];
-    const wchar_t* ptr = label;
-    memcpy(rack+0x3b0,&ptr,sizeof ptr);
-    rack[0x3b8]=11;
-    memset(rack+0x4b4,255,4);
-    rack[0x4b8]=1;
-    for(int pct=0;pct<=100;++pct) {
-        swprintf(label,32,L"[AI:%03d%%] ",pct);
-        reserved=spent=0;
-        memset(projects,0,sizeof projects);
-        for(int i=0;i<8;++i) testRack(100,0.125f,rack,projects);
-        assert(std::abs(reserved-pct)<1e-10);
-        rack[0x4b8]=0;
-        testRack(100,1,rack,projects);
-        rack[0x4b8]=1;
-        assert(std::abs(readField<double>(projects,0x168)+reserved-200)<1e-10);
-        testPlatform(17);testPlatform(100);
-        assert(testPlatform(1)==0 && std::abs(spent+reserved-pct)<1e-10);
+// The mode selectors of a rack and of a group. Layouts of this build: one option has 0x60 bytes.
+struct OptionList { char* data; int32_t count, capacity; };
+static const int OPTION = 0x60;
+static void (*fillOption)(char* option);  // name, icon and colour, through the game's own functions
+
+// Hands the selector a fourth option. It copies the list, so the first three are only borrowed.
+extern "C" void addOption(OptionList* list) {
+    alignas(16) static char options[4*OPTION];
+    static bool filled;
+    if (list->count != PLATFORM_MODE) return;
+    memcpy(options, list->data, 3*OPTION);
+    auto own = options + 3*OPTION;
+    if (!filled) { fillOption(own); filled = true; }
+    if (!readField<uint64_t>(own, 0x10)) memcpy(own+0x10, options+0x10, 8);  // no icon: use the first one
+    *list = {options, 4, 4};
+}
+
+// The game serves the platform with its best own model. The player can pick another one,
+// the starter model included. Layouts of this build: Id 0, Tier 0x20, Quality 0x34, size 0x78.
+static int chosenModel = -1;  // -1: the best one
+extern "C" const char* chooseModel(const char* model, const char* end) {
+    const char *best = nullptr, *chosen = nullptr;
+    for (; model != end; model += 0x78) {
+        if (chosenModel >= 0 && readField<int>(model, 0) == chosenModel) chosen = model;
+        if (readField<int>(model, 0x20) > 0 &&
+            (!best || readField<float>(model, 0x34) > readField<float>(best, 0x34))) best = model;
     }
-    rack[0x5d2]=2;testRack(100,1,rack,projects);
-    rack[0x5d2]=0;rack[0x4b4]=1;testRack(100,1,rack,projects);
-    assert(testPlatform(1)==0);
-    memset(rack+0x4b4,255,4);
-    testRack(0,10,rack,projects);
-    assert(testPlatform(1)==0);
-    testRack(42,1,rack,projects);
+    return best && chosen ? chosen : best;  // without an own model there is no platform
+}
+
+#ifdef ACCOUNTING_TEST
+#undef NDEBUG
+#include <cassert>
+extern "C" void* testCollect(char*,void*,float,int,char*);
+extern "C" bool testProjects(const char*);
+extern "C" bool testCloud(const char*);
+extern "C" int64_t testPlatform(int64_t);
+extern "C" void testOptions(OptionList*, const void* selector, OptionList* out);
+extern "C" void testRackOptions(OptionList*, int selected, OptionList* out);
+extern "C" void testCount(const char* rack, int* group);
+extern "C" int testSelected(int selected, const int* group);
+extern "C" const char* testModel(const char* model, const char* end);
+static int mixedCalls;
+static void* fakeMixed(void* out) { ++mixedCalls; return out; }
+extern "C" { void* (*mixedText)(void*) = fakeMixed; }
+static void groupSelector() {
+    static char three[3*OPTION];
+    for(int i=0;i<3*OPTION;++i) three[i]=char(i);
+    fillOption = [](char* o) { memset(o,0x7a,OPTION); memset(o+0x10,0,8); };
+    OptionList in{three,3,4}, out{};
+    testOptions(&in,&in,&out);
+    assert(out.count==4 && out.capacity==4 && !memcmp(out.data,three,sizeof three));
+    assert(out.data[3*OPTION]==0x7a && !memcmp(out.data+3*OPTION+0x10,three+0x10,8));
+    in.count=2; testOptions(&in,&in,&out); assert(out.data==three && out.count==2);
+    in={three,3,3};
+    for(int mode=0;mode<4;++mode) {
+        out={}; testRackOptions(&in,mode,&out);
+        assert(out.count==4 && out.capacity==4 && !memcmp(out.data,three,sizeof three) && out.data[3*OPTION]==0x7a);
+    }
+    char r[0x710]{}; int group[0x20]{};
+    for(char mode=0;mode<4;++mode) { r[0x5d2]=mode; r[0x5d3]=char(3-mode); testCount(r,group); }
+    for(int i=0;i<0x20;++i) assert(group[i]==(i>=2 && i<8));  // one per stock mode, mode 3 nowhere
+    int cloud[0x20]{}, ai[0x20]{};
+    cloud[7]=1;
+    assert(testSelected(2,cloud)==2 && !mixedCalls);
+    assert(testSelected(-1,cloud)==-5 && mixedCalls==1);      // Cloud and AI Platform: mixed
+    assert(testSelected(-1,ai)==3 && mixedCalls==1);          // only AI Platform
+}
+static void modelChoice() {
+    char m[4][0x78]{};
+    auto add=[&](int i,int tier,float quality) { memcpy(m[i],&i,4); memcpy(m[i]+0x20,&tier,4); memcpy(m[i]+0x34,&quality,4); };
+    add(0,0,9); add(1,1,1.2f); add(2,2,1.5f); add(3,2,1.5f);
+    assert(testModel(m[0],m[4])==m[2]);                  // the starter never wins by itself, the first of equals does
+    for (int i=0;i<4;++i) { chosenModel=i; assert(testModel(m[0],m[4])==m[i]); }
+    assert(testModel(m[0],m[3])==m[2]);                  // the chosen model is gone
+    chosenModel=0; assert(!testModel(m[0],m[1]) && !testModel(m[0],m[0]));
+    chosenModel=-1;
+}
+static char rack[0x710], projects[0x200], frame[0x100], state[0x400], platform[0x100];
+static int list, listed;
+static void* fakeList(char* p, void* l) {
+    assert(p==projects && l==&list);
+    listed += testProjects(rack);
+    return l;
+}
+static void tick(float seconds, int paused=0) {
+    memset(frame,0,sizeof frame);
+    assert(testCollect(projects,&list,seconds,paused,frame)==&list);
+    assert(readField<int>(frame,0x9c)==0x80 && readField<int>(frame,0xa0)==-1 && !producing);
+}
+static double company() { return readField<double>(projects,0x168); }
+static void clear() { output=available=0; listed=0; memset(projects,0,sizeof projects);
+    const char *s=state, *p=platform;
+    memcpy(projects+0xa8,&s,sizeof s); memcpy(state+0x3c8,&p,sizeof p);
+}
+static float capacity() { return readField<float>(platform,0xe8); }
+int main() {
+    groupSelector();
+    modelChoice();
+    RackCheck table[0x100]{};
+    const RackCheck* vtable = table;
+    table[0x778/8] = [](const char* r) { return r[0x5d2]==0; };
+    table[0x7a0/8] = [](const char* r) { return r[1+0x700]==0; };
+    listRacks = fakeList;
+    memcpy(rack,&vtable,sizeof vtable);
+    rack[0x4b0]=1; rack[0x5d2]=rack[0x5d3]=3;
+    auto rate=[](float n) { memcpy(rack+0x554,&n,sizeof n); };
+    rate(100);
+    clear();
+    // The capacity follows the racks once the platform is founded.
+    tick(1); assert(capacity()==0);
+    platform[0xd0]=1; tick(1); assert(capacity()==100);
+    rate(60); tick(1,1); assert(capacity()==100);       // not while paused
+    tick(1); assert(capacity()==60);
+    rack[0x4b0]=0; tick(1); rack[0x4b0]=1; assert(capacity()==0);
+    memset(state,0,sizeof state); tick(1);              // no platform, no game state
+    memset(projects,0,sizeof projects); tick(1); assert(capacity()==0);
+    rate(100); clear();
+    auto near=[](double a,double b) { return std::abs(a-b)<1e-9; };
+    // Enough output: every request is paid in the same tick.
+    for(int i=0;i<80;++i) { tick(0.125f); assert(testPlatform(12)==12); }
+    assert(output==100 && company()==0 && !listed);
+    // Too little output: the platform gets what the racks produce, not more.
+    clear();
+    int64_t paid=0;
+    for(int i=0;i<80;++i) { tick(0.125f); paid+=testPlatform(1000); }
+    assert(paid==1000 && testPlatform(1)==0);
+    // No customers for a long time: nothing piles up beyond one second.
+    for(int i=0;i<10000;++i) tick(0.125f);
+    assert(near(available,100) && testPlatform(1000)==100 && testPlatform(1)==0);
+    tick(5); assert(near(available,500));               // one long tick counts in full
+    tick(0.125f); assert(near(available,100));
+    // A slow rack in short ticks still serves its whole tokens.
+    clear(); rate(10); paid=0;
+    for(int i=0;i<6400;++i) { tick(0.015625f); if(i%8==7) paid+=testPlatform(1); }
+    assert(paid==800);
+    rate(0.25f); clear();
+    for(int i=0;i<40;++i) tick(0.125f);
+    assert(testPlatform(5)==1);
+    rate(100); tick(1); tick(1,1); tick(0); assert(near(available,100));  // pause keeps it as it is
+    tick(NAN); tick(INFINITY); assert(near(available,100));
+    rack[0x5d2]=rack[0x5d3]=1; tick(0.125f); rack[0x5d2]=rack[0x5d3]=3;
+    assert(available==0 && output==0 && testPlatform(1)==0);  // no platform rack, no tokens
+    clear();
+    auto nothing=[] { return available==0 && output==0 && company()==0; };
+    tick(1,1); assert(nothing());                       // paused by the game
+    tick(0); assert(nothing());
+    testProjects(rack); assert(nothing());              // other users of the rack list
+    rack[0x4b0]=0; tick(1); rack[0x4b0]=1; assert(nothing());
+    rack[0x5d0]=1; tick(1); rack[0x5d0]=0; assert(nothing());
+    rate(0); tick(1); rate(INFINITY); tick(1); rate(NAN); tick(1); rate(-5); tick(1); assert(nothing());
+    rate(100);
+    for(char mode=0;mode<3;++mode) { rack[0x5d2]=rack[0x5d3]=mode; tick(1); }
+    assert(nothing() && listed==1);                     // stock modes stay with the game
+    assert(testCloud(rack));
+    rack[0x5d3]=3; assert(!testCloud(rack));
+    rack[0x5d2]=3; assert(!testCloud(rack) && !testProjects(rack));
+    rack[0x5d2]=rack[0x5d3]=0; rack[0x701]=1; assert(!testCloud(rack) && testProjects(rack));
+    rack[0x701]=0; rack[0x5d2]=rack[0x5d3]=3;
+    rate(42); tick(1);
+    assert(output==42 && available==42 && company()==0);
+    assert(testPlatform(0)==0 && testPlatform(-5)==0);
     assert(testPlatform(15)==15 && testPlatform(100)==27 && testPlatform(1)==0);
 }
 #else
@@ -83,7 +250,19 @@ int main() {
 #include <windows.h>
 #include <bcrypt.h>
 #pragma comment(lib,"bcrypt.lib")
-extern "C" const unsigned char rackSite[33], platformSite[62];
+extern "C" const unsigned char collectSite[25], platformSite[62], projectsSite[12], cloudSite[12],
+    optionsSite[13], countSite[53], selectedSite[15], rackOptionsSite[28], modelSite[39];
+extern "C" { void* (*mixedText)(void*); }
+static const unsigned char limit[1] = {PLATFORM_MODE}, never[2] = {0x90, 0x90};
+// In the order of production.json.
+static const struct { const unsigned char* code; int size; size_t address; } sites[] = {
+    {collectSite, 25, 0x4DA3CDA}, {platformSite, 62, 0x4DA3816},
+    {projectsSite, 12, 0x4D8FED6}, {cloudSite, 12, 0x4D460BE},
+    {limit, 1, 0x4FB7F2B}, {limit, 1, 0x4FB806E}, {limit, 1, 0x4FA66A7}, {limit, 1, 0x4FC427E},
+    {optionsSite, 13, 0x526C03B}, {countSite, 53, 0x52A0C96}, {selectedSite, 15, 0x5271C6D}, {limit, 1, 0x52A12FE},
+    {rackOptionsSite, 28, 0x53389FA}, {limit, 1, 0x531C470}, {never, 2, 0x532A4A5},
+    {modelSite, 39, 0x4D9323B},
+};
 
 static bool supported() {
     wchar_t path[32768];
@@ -104,43 +283,67 @@ static bool supported() {
     HMODULE owner;
     return status==0 && !memcmp(hash,build,32) &&
         GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_PIN,
-                           reinterpret_cast<LPCWSTR>(rackSite),&owner);
+                           reinterpret_cast<LPCWSTR>(collectSite),&owner);
 }
 
-// UE4SS embeds Lua without exporting its C API. Return the last N arguments
-// from a fixed 16-value Lua stack to transfer one hex digit without file I/O.
-static thread_local unsigned char snapshot[95];
-static thread_local size_t digit;
-#define ENTRY(name) extern "C" __declspec(dllexport) int name(void*)
+template<class F> static F game(size_t address) {
+    return reinterpret_cast<F>(reinterpret_cast<char*>(GetModuleHandleW(nullptr)) + address);
+}
+static void platformOption(char* option) {
+    auto text = game<void* (*)(char*, const wchar_t*, const wchar_t*, const wchar_t*)>(0x12FE2F0);
+    auto empty = game<void* (*)(char*)>(0x12F33E0);
+    memset(option, 0, OPTION);
+    text(option, L"DCTAIPlatform", L"ModePlatform", L"AI Platform");
+    uint64_t name = 0;
+    game<void* (*)(uint64_t*, const wchar_t*)>(0x1411EB0)(&name, L"Platform");
+    game<void* (*)(void*, char*, uint64_t)>(0x5404E10)(game<void* (*)()>(0x54076C0)(), option+0x10, name);
+    const float colour[] = {0.05f, 0.45f, 1, 1};
+    memcpy(option+0x18, colour, sizeof colour);
+    empty(option+0x28);   // short name
+    option[0x38] = 1;     // enabled
+    empty(option+0x40);   // reason when disabled
+}
+
+// Called through DCT.dll: one text in, one text out. nullptr means refused.
+#define ENTRY(name) extern "C" __declspec(dllexport) const char* name(const char* text)
 static bool supportedHost;
+
+// The replacement byte strings for ModKit's patch entries, one per line.
 ENTRY(ai_bind) {
     static const bool ok=supported();
-    if(!ok) return 0;
+    if(!ok) return nullptr;
+    listRacks=game<ListRacks>(0x4D8FDF0);
+    mixedText=game<void* (*)(void*)>(0x52DA8C0);
+    fillOption=platformOption;
     supportedHost=true;
-    memcpy(snapshot,rackSite,33);
-    memcpy(snapshot+33,platformSite,62);
-    digit=0;
-    return 1;
+    static char hex[(25+62+12+12+4+13+53+15+1+28+1+2+39)*3+1];
+    char* out=hex;
+    for(auto& site:sites)
+        for(int i=0;i<site.size;++i) out+=snprintf(out,4,"%02X%c",site.code[i],i+1<site.size?' ':'\n');
+    return hex;
 }
+
 // Check the live instructions, since a ModKit sync can also apply the
 // unchanged on-disk templates before our mods_loaded handler runs.
-ENTRY(ai_active) {
+static bool active() {
     auto image = reinterpret_cast<const unsigned char*>(GetModuleHandleW(nullptr));
-    if (!image || !supportedHost) return 0;
-    return !memcmp(image + 0x4DA3DBD, rackSite, 33) &&
-           !memcmp(image + 0x4DA3816, platformSite, 62);
+    if(!image || !supportedHost) return false;
+    for(auto& site:sites) if(memcmp(image+site.address,site.code,site.size)) return false;
+    return true;
 }
-ENTRY(ai_reset) { reserved=0; spent=0; return 0; }
-ENTRY(ai_stats) {
-    auto tokens=int64_t(reserved);
-    memcpy(snapshot,&tokens,8);
-    memcpy(snapshot+8,&spent,8);
-    digit=0;
-    return 0;
+// "<live 0|1> <output per second>"
+ENTRY(ai_state) {
+    static char out[96];
+    snprintf(out,sizeof out,"%d %.3f",active(),output);
+    return out;
 }
-ENTRY(ai_digit) {
-    if(digit>=190) return 0;
-    auto i=digit++;
-    return 1+((snapshot[i/2] >> (i%2 ? 0 : 4)) & 15);
+ENTRY(ai_reset) { output=available=0; chosenModel=-1; return ""; }
+// The id of the model the platform runs on, -1 for the best one.
+ENTRY(ai_model) {
+    char* end;
+    auto id=text ? strtol(text,&end,10) : -2;
+    if(id<-1 || id>1000000 || end==text || *end) return nullptr;
+    chosenModel=int(id);
+    return "";
 }
 #endif

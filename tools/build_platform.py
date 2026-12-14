@@ -10,9 +10,9 @@ import tempfile
 BUILD = "950cd3bcb7fbdc2b386cb50520d1d5ceff7217d7c99193322eac738c45de8140"
 
 
-# The hosted runner has no Steam install. Pin the exact two-site manifest
+# The hosted runner has no Steam install. Pin the exact patch manifest
 # verified locally against BUILD. The DLL checks the host hash at runtime.
-SITES = "d02a2fec5602ac2b8ae1b92c89cfa9fdd6d4489c8b09c0605d06adf12bdd305b"
+SITES = "6ff50b1287f71806727f31a6b7551030fc41b1ccdf9533847944e7fde4294283"
 
 
 def verify_sites(native):
@@ -27,10 +27,10 @@ def verify_sites(native):
     if hashlib.sha256(game).hexdigest() != BUILD:
         raise ValueError("Only game build 27358307 is supported")
     items = json.loads(data)["patches"]
-    for item, size in zip(items, (33, 62), strict=True):
-        expected = bytes.fromhex(item["expect"])
-        if (len(expected) != size or game.count(expected) != 1 or
-                item["find"] != item["expect"] or item["replace"] != item["expect"]):
+    for item, size in zip(items, (25, 62, 12, 12, 1, 1, 1, 1, 13, 53, 15, 1, 28, 1, 2, 39), strict=True):
+        found, expected = bytes.fromhex(item["find"]), bytes.fromhex(item["expect"])
+        if (len(expected) != size or game.count(found) != 1 or item["replace"] != item["expect"] or
+                found[item["offset"]:item["offset"] + size] != expected):
             raise ValueError("Production sites do not match the supported game")
     return data
 
@@ -68,5 +68,7 @@ def build(root):
             if test:
                 commands.append(r".\accounting.exe")
         (work / "compile.cmd").write_text("@echo off\n" + "\n".join(c+" || exit /b 1" for c in commands))
-        subprocess.run(["cmd.exe", "/d", "/c", "compile.cmd"], cwd=work, check=True)
+        # An explicit path also works with NoDefaultCurrentDirectoryInExePath set.
+        subprocess.run(["cmd.exe", "/d", "/c", r".\compile.cmd"], cwd=work, check=True)
+        print(f"MSVC toolset {version}")
         return (work / "platform.dll").read_bytes(), data
