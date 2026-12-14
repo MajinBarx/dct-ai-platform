@@ -55,25 +55,25 @@ local function ready()
   return racks[1], player
 end
 
+local function step(fn)
+  return function(...)
+    local ok, e = pcall(fn, ...)
+    if not ok then running = false; DCT.warn("RESULT test stopped: %s", tostring(e)) end
+  end
+end
+
 -- A full token store hides what the racks earn. So half of it is emptied before each window.
 local function window(rack, done)
   local state = DCT.game_state()
   local start = math.floor(math.min(state.CompanyTokens, state.TokenStorage / 2))
   DCT.set(state, "CompanyTokens", start)
   local time = os.clock()
-  DCT.after(SECONDS * 1000, function()
+  DCT.after(SECONDS * 1000, step(function()
     local now = DCT.game_state()
     if not now or now:GetAddress() ~= state:GetAddress() or not rack:IsValid() then error("the save was changed", 0) end
     if now.CompanyTokens >= now.TokenStorage then error("the token store is full again", 0) end
     done((now.CompanyTokens - start) / (os.clock() - time))
-  end)
-end
-
-local function step(fn)
-  return function(...)
-    local ok, e = pcall(fn, ...)
-    if not ok then running = false; DCT.warn("RESULT test stopped: %s", tostring(e)) end
-  end
+  end))
 end
 
 local function run()
