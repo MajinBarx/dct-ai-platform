@@ -10,4 +10,4 @@ Experimental build for DataCenter Tycoon 27358307. Use a disposable solo save. N
 - "Release all racks" in Company > Systems > AI Platform, for use before you remove the mod.
 - platform.dll needs its own approval. Copy its line from UE4SS.log to DCTMods/dll_mods.txt, in addition to the approval for code changes, and restart. Replace the line of an older version. It is also in the .sha256 file of this release.
 
-Tested in a solo game with 0.4.0 and 0.4.1: both menus, credits to the reserve, mode, share and reserve after a reload, and a Cloud contract next to AI Platform racks. Not yet verified in a running game: opening a save right after the start in this build, and multiplayer.
+Tested in a solo game with 0.4.0 to 0.4.2: both menus, credits to the reserve, mode, share and reserve after a reload and after a restart, and a Cloud contract next to AI Platform racks. Not yet verified in a running game: serving many customers from the reserve, large saves, and multiplayer.
