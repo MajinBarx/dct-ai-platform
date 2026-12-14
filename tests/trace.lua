@@ -60,6 +60,7 @@ panel.action()
 state.CompanyTokens=200
 for i=1,5 do timer() end
 assert(hooks==0 and saw("capture complete calls=0") and panel.render().supply[3].cells[1]:find("unavailable"))
+assert(panel.render().supply[4].cells[1]:find("Net change   +96",1,true))
 hook_available=true
 panel.action()
 pre(param(state),nil,param(0))

@@ -1,5 +1,5 @@
-Observe company AddTokens calls by source category with Ctrl+F2 or an optional Company page.
+AI Token Diagnostics now reads company data from the ModKit timer to address the repeating Loading message.
 
-The panel is off by default. Enable Show AI Token Diagnostics in Company in launcher settings, restart the game, then open Company > Systems > AI Token Diagnostics. Use Trace or Ctrl+F2 to start and stop the same recording.
+Install both updated mods if you use CDU Check. The diagnostics page defaults to off. Enable it in launcher settings and restart the game, then open Company > Systems > AI Token Diagnostics. Select Credits to retry a failed read.
 
-This read-only prerelease contains Lua and the manifest only. AddTokens supplies no rack ID. In-game testing and moderator review are pending.
+Ctrl+F2 and Trace share one read-only recording. AddTokens reports a source category without a rack ID. Native credits may bypass the hook. In-game testing and moderator review are pending.

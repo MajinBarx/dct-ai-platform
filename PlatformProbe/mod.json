@@ -1,7 +1,7 @@
 {
   "id": "PlatformProbe",
   "name": "AI Token Diagnostics",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "author": "JCoNet LTD",
   "description": "Read-only AddTokens diagnostic. Ctrl+F2 traces company token credits by source category. Optional Company page.",
   "min_modkit": "0.2.1",

@@ -23,7 +23,13 @@ local function state()
   if valid(world) then
     if worldKey then
       local w=try(function() return world:GetWorld() end)
-      if not valid(w) or w:GetAddress()~=worldKey then return end
+      if not valid(w) or w:GetAddress()~=worldKey then
+        world=nil
+        for _,candidate in ipairs(DCT.find_all("DCTGameState")) do
+          local owner=valid(candidate) and try(function() return candidate:GetWorld() end)
+          if valid(owner) and owner:GetAddress()==worldKey then world=candidate; break end
+        end
+      end
     end
     return world
   end
@@ -188,6 +194,18 @@ DCT.on("game_ready",function(gs)
   worldKey=valid(w) and w:GetAddress() or nil
 end)
 
+local categories={}
+local function categoryLabel(category)
+  local value=tonumber(category)
+  if not value then return category end
+  if not categories[value] then
+    local enum=try(function() return StaticFindObject("/Script/AITycoon.EDCTTokenSource") end)
+    local name=valid(enum) and try(function() return enum:GetNameByValue(value):ToString() end)
+    categories[value]=name and name~="None" and name:match("([^:]+)$") or category
+  end
+  return categories[value]
+end
+
 local function report()
   local rows={}
   local function row(style,...) rows[#rows+1]={style=style,cells={...}} end
@@ -210,8 +228,12 @@ local function report()
     row("heading","Source category","Tokens","Call","","")
     for i=count,math.max(1,count-9),-1 do
       local e=sample.events[(i-1)%10+1]
-      row("stage",e.category,tostring(e.amount),tostring(i),"","")
+      row("stage",categoryLabel(e.category),tostring(e.amount),tostring(i),"","")
     end
+  end
+  if sample and sample.start and sample.last then
+    row("detail",("Balance during trace   %s to %s     Net change   %+.0f"):format(
+      tostring(sample.start),tostring(sample.last),sample.last-sample.start))
   end
   row("detail","AddTokens reports a source category without a rack ID.")
   return {supply=rows,action=active and "Stop trace" or "Trace"}
