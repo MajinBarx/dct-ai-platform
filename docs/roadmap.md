@@ -1,5 +1,7 @@
 # Roadmap and acceptance checks
 
+**English** · [Deutsch](de/roadmap.md) · [Français](fr/roadmap.md) · [Español](es/roadmap.md)
+
 The 0.2.2 experimental build is a test candidate. Passing simulated and packaging checks does not establish in-game behaviour.
 
 1. **Deliver the fourth workload.** AI Platform must be a separate workload in the rack Mode and Agent Ops > Compute group selectors, with one control in each place. It must not remain a Projects alias or run alongside another workload on the same rack. Verify mixed groups, active-job transitions, cancellation and clean return to the stock modes. If the game cannot support an independent mode without breaking stock jobs or saves, record that blocker; do not count the 0.2.2 workaround as complete.

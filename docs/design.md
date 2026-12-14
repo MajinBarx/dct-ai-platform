@@ -1,5 +1,7 @@
 # What AI Platform Control is meant to do
 
+**English** · [Deutsch](de/design.md) · [Français](fr/design.md) · [Español](es/design.md)
+
 The goal is to make AI Platform an independent fourth workload alongside Mining, Projects and Cloud. The game should treat a rack assigned to AI Platform as doing that work, not as an idle Projects rack with a different label. A platform should use only the production you assign to it, and model choice should change the work it serves.
 
 ## Workload assignment
