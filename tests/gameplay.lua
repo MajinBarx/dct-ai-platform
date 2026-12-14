@@ -63,8 +63,8 @@ DCT.hook=function(name,fn) hooks[name]=fn end
 DCT.key=function(_,fn) clicks[#clicks+1]=fn end
 local expected="Clear active"
 DCT.warn=function(fmt,err) if not (fmt..tostring(err)):find(expected) then error(err) end end
-local enabled=true
-package.loaded.bridge={active=function() return enabled end,output=function() return 200 end}
+local enabled,rate=true,200
+package.loaded.bridge={active=function() return enabled end,output=function() return rate end}
 dofile(dir.."/main.lua")
 events.game_ready(state)
 local function tick()
@@ -252,16 +252,21 @@ local overview=object("Platform")
 overview.PlatformCard=object("Card")
 overview.CapacitySection=object("Section")
 overview.CapacitySlider=object("Slider")
+local capacityRow=object("HorizontalBox")
+capacityRow:add(object("Label"))
+capacityRow:add(overview.CapacitySlider)
 stack:add(overview.CapacitySection)
 ops.Pages.active=overview
 timers[2]()
 assert(overview.CapacitySlider.visibility==1 and overview.CapacitySection.visibility~=1)
+local value=capacityRow.children[3]
+assert(#capacityRow.children==3 and value.visibility==0 and value.text=="200 tok/s")
 enabled=false
 timers[2]()
-assert(overview.CapacitySlider.visibility~=1,"without routing the stock slider is back")
+assert(overview.CapacitySlider.visibility~=1 and value.visibility==1,"without routing the stock slider is back")
 enabled=true
 timers[2]()
-assert(overview.CapacitySlider.visibility==1)
+assert(overview.CapacitySlider.visibility==1 and value.visibility==0)
 press(stack.children[4].children[1])
 assert(lab.ActiveModelId==1)
 press(stack.children[4].children[2])
@@ -269,4 +274,17 @@ assert(platform()=="3" and #stack.children[4].children==2)
 ops.Pages.active=compute
 timers[2]()
 assert(#stack.children==4)
+-- The value follows the racks, also when the slider sits alone in a size box.
+local other=object("Platform")
+other.PlatformCard,other.CapacitySection,other.CapacitySlider=object("Card"),object("Section"),object("Slider")
+object("VerticalBox"):add(other.CapacitySection)
+local box=object("ContentWidget")
+other.CapacitySlider.parent,box.content=box,other.CapacitySlider
+ops.Pages.active,rate=other,128.8
+timers[2]()
+assert(box.content.text=="129 tok/s" and box.content.visibility==0)
+enabled=false
+timers[2]()
+assert(box.content==other.CapacitySlider and other.CapacitySlider.visibility~=1)
+enabled=true
 print("Four-mode rack and Compute selectors, project hand-over, refusals, untouched names, stock fallback, and model checks passed.")

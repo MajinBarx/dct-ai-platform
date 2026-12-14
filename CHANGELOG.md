@@ -1,5 +1,9 @@
 # AI Platform Control changelog
 
+## 0.7.1
+
+- The platform section in Agent Ops shows the capacity as a number where the slider used to be, for example "258 tok/s".
+
 ## 0.7.0
 
 - The platform's capacity now always equals the output of its racks, and the game's capacity slider is hidden. Its limit counted only Projects racks, so a platform could be stuck at 0 and lose all its users.

@@ -115,7 +115,8 @@ return function(hud,current,run,modes,bridge,groups,platform)
       error("Unsupported mode layout: "..host:GetFullName())
     end
   end
-  local function show(v,on)
+  local show
+  function show(v,on)
     local visible=on and 0 or 1
     if valid(v.content) then
       local w=on and v.line or v.anchor
@@ -124,12 +125,8 @@ return function(hud,current,run,modes,bridge,groups,platform)
       local state=on and 1 or v.original
       if v.anchor:GetVisibility()~=state then v.anchor:SetVisibility(state) end
     end
-    -- The racks set the capacity, so its slider would do nothing.
-    if valid(v.slider) then
-      local state=on and 1 or v.sliderOriginal
-      if v.slider:GetVisibility()~=state then v.slider:SetVisibility(state) end
-    end
     if valid(v.line) and v.line:GetVisibility()~=visible then v.line:SetVisibility(visible) end
+    if v.capacity then show(v.capacity,on) end
   end
   local function mount(page,owner,kind)
     local host,mode,slider=locate(page,kind)
@@ -161,7 +158,23 @@ return function(hud,current,run,modes,bridge,groups,platform)
       return b
     end
     if mode=="platform" then
-      if valid(slider) then view.slider,view.sliderOriginal=slider,slider:GetVisibility() end
+      if valid(slider) then
+        -- The racks set the capacity, so its slider would do nothing. Show the value instead.
+        local text=new("TextBlock")
+        if valid(font) then text.Font.FontObject=font; text.Font.TypefaceFontName=FName("SemiBold") end
+        text.Font.Size=14
+        try(function() text:SetJustification(2) end)
+        text:SetVisibility(1)
+        local c={anchor=slider,original=slider:GetVisibility(),line=text}
+        local ok,err=pcall(place,slider,text)
+        if ok then
+          c.content=err
+          try(function() text.Slot:SetVerticalAlignment(2) end)
+        else
+          DCT.warn("No place for the capacity value: %s",tostring(err))
+        end
+        view.capacity=c
+      end
       for i=1,2 do button(line,1) end
       host:AddChildToVerticalBox(line):SetPadding({Left=0,Right=0,Top=6,Bottom=4})
     else
@@ -222,6 +235,9 @@ return function(hud,current,run,modes,bridge,groups,platform)
       local model,stats=platform()
       paint(b[1],"Model    "..model,false,function() return platform("model") end)
       paint(b[2],stats,false)
+      local c=v.capacity
+      local label=string.format("%.0f tok/s",bridge.output() or 0)
+      if c and valid(c.line) and c.label~=label then c.line:SetText(FText(label)); c.label=label end
       return
     end
     local function bind(row,list,rack,id)
