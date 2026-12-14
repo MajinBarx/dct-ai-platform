@@ -1,5 +1,7 @@
 # Use AI Platform Control
 
+**English** · [Deutsch](de/player-guide.md) · [Français](fr/player-guide.md) · [Español](es/player-guide.md)
+
 Use a disposable solo save. The current experimental Windows gameplay build targets DataCenter Tycoon build **27358307** and DCT ModKit **0.5.2 or newer** with UE4SS.
 
 1. Back up your saves and close the game. Import the newest `PlatformProbe-v<version>.zip` from [GitHub Releases](https://github.com/jcodog/dct-ai-platform/releases) into DCT Launcher. This replaces AI Token Diagnostics. The DLL is already bundled.

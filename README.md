@@ -1,6 +1,10 @@
 # AI Platform Control
 
+**English** · [Deutsch](docs/de/README.md) · [Français](docs/fr/README.md) · [Español](docs/es/README.md)
+
 AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet LTD. The goal is to make AI Platform an independent fourth workload alongside Projects, Mining and Cloud, selectable in both the rack and group mode controls. Assign racks or groups and send all tokens of those racks to the platform. The platform should serve from that output without spending company tokens or counting the same production twice.
+
+Planned: only online, assigned racks set AI Platform’s serving capacity. Normal customer demand can grow past that limit. The platform should show unmet demand and prompt you to assign more racks. Spare racks should stay idle and generate no tokens while their capacity isn’t needed.
 
 [Experimental releases](https://github.com/jcodog/dct-ai-platform/releases) | [What we're building](docs/design.md) | [Setup and safe testing](docs/player-guide.md) | [Roadmap and acceptance checks](docs/roadmap.md) | [Maintainer guide](docs/releases.md)
 
@@ -20,7 +24,8 @@ AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet 
 | Company > Systems > AI Platform | Implemented. Starter-room empty states, larger-save responsiveness and clean navigation are still open for live testing |
 | Model selection and serving | The game always serves the platform with the best own model. With the mod the player can pick another one. In game, the choice was applied, stored and kept after a restart. Its effect on revenue has not been measured yet |
 | Per-rack routing and separate platform spending | Implemented in a build-specific DLL; automated tests passed. Real token flow, stock serving and revenue still need verification |
-| Save and reload | The game saves the mode with each rack. The mod itself saves nothing |
+| Demand beyond the racks, idle spare racks | Open. Unused output is never credited or stored, but the racks keep running, and the game still keeps no more users than the capacity allows |
+| Save and reload | The game saves the mode with each rack. The mod only saves the chosen model, in `DCTMods/_PlatformProbe_models.txt` |
 | Multiplayer and catalogue listing | The manifest is host-only. Multiplayer behaviour and approval for this gameplay build are not verified |
 
 The current Windows gameplay ZIP includes a DLL and requires DCT ModKit 0.5.2 and approval for both its code changes and its DLL. It replaces the older read-only AI Token Diagnostics build under the same `PlatformProbe` ID. [How the two builds differ](docs/player-guide.md#older-diagnostics-builds)

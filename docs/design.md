@@ -1,5 +1,7 @@
 # What AI Platform Control is meant to do
 
+**English** · [Deutsch](de/design.md) · [Français](fr/design.md) · [Español](es/design.md)
+
 The goal is to make AI Platform an independent fourth workload alongside Mining, Projects and Cloud. The game should treat a rack assigned to AI Platform as doing that work, not as an idle Projects rack with a different label. A platform should use only the production you assign to it, and it runs on the best own model, as in the stock game.
 
 ## Workload assignment
@@ -7,6 +9,14 @@ The goal is to make AI Platform an independent fourth workload alongside Mining,
 - Offer one selector for all four workloads on a rack and in Agent Ops > Compute for a group. A rack should not appear assigned to another workload at the same time. Clear conflicts with active stock work and show pending transitions rather than claiming a rack was switched early.
 - Let the player pick the model the platform runs on. All tokens of an assigned rack go to the platform. Show assigned racks, their output, what is used and real serving performance.
 - Keep assignments across save reloads without silently changing unrelated racks. Since 0.4.0 AI Platform is a real rack mode. See [how it works](fourth-mode.md).
+
+## Capacity, demand and idle racks
+
+- Only online, eligible racks assigned to AI Platform contribute to serving capacity. Adding or removing a rack changes the ceiling, not customer demand. The selected model and available hardware should determine how much work those racks can serve.
+- Keep the game's normal customer demand growth, even past that ceiling. Show demand, available capacity and actual serving separately. When demand exceeds capacity, show the shortfall and prompt the player to assign more racks. Do not clamp displayed demand to capacity, or quietly borrow capacity from unassigned racks.
+- Use only as much assigned capacity as current demand needs. Unneeded racks stay assigned but idle and generate no tokens. At zero demand all assigned racks idle; as demand rises, available racks resume work. Apply the configured token split only to actual eligible production, never to idle or theoretical capacity. Unused capacity is not a token surplus to waste, bank or credit to the company.
+
+State in 0.7.6: only assigned, running racks set the capacity, and nothing is borrowed from other racks or from the company. Unused output is neither stored nor credited. Still open: spare racks keep running instead of idling, the game limits its users to the capacity, and the page does not show a shortfall. There is no token split any more, because a rack works either for the company or for the platform.
 
 ## Token rules
 
