@@ -1,6 +1,6 @@
 # Can AI Platform be a real fourth rack mode?
 
-**Probably yes.** The game code was read (Steam build 27358307, EXE SHA-256 `950cd3bc…8140`) and no blocker was found. Nothing here has been run yet: no prototype exists, and 0.3.0 still uses the workaround with labelled, pinned Projects racks.
+**Probably yes.** The game code was read (Steam build 27358307, EXE SHA-256 `950cd3bc…8140`) and no blocker was found. Nothing here has been run yet: a [lab test](../lab/README.md#fourthmodetest) is ready but has not run in the game, and 0.3.0 still uses the workaround with labelled, pinned Projects racks.
 
 The rack stores its mode as one byte: Projects 0, Mining 1, Cloud 2. The idea is to use 3 for AI Platform. All addresses below are relative to the image base.
 

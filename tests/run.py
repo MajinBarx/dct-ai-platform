@@ -14,6 +14,7 @@ TESTS = [
     ("tests/gameplay.lua",),
     ("tests/bridge.lua",),
     ("tests/reserve.lua",),
+    ("tests/fourth_mode.lua",),
 ]
 
 
