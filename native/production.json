@@ -104,6 +104,13 @@
       "offset": 0,
       "expect": "76 3B",
       "replace": "76 3B"
+    },
+    {
+      "name": "Run the platform on the model the player chose",
+      "find": "0F 1F 44 00 00 44 39 79 20 7E 13 48 85 FF 74 0B F3 0F 10 47 34 0F 2F 41 34 73 03 48 8B F9 48 83 C1 78 48 3B CA 75 DE",
+      "offset": 0,
+      "expect": "0F 1F 44 00 00 44 39 79 20 7E 13 48 85 FF 74 0B F3 0F 10 47 34 0F 2F 41 34 73 03 48 8B F9 48 83 C1 78 48 3B CA 75 DE",
+      "replace": "0F 1F 44 00 00 44 39 79 20 7E 13 48 85 FF 74 0B F3 0F 10 47 34 0F 2F 41 34 73 03 48 8B F9 48 83 C1 78 48 3B CA 75 DE"
     }
   ]
 }

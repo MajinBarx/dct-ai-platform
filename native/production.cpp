@@ -97,6 +97,19 @@ extern "C" void addOption(OptionList* list) {
     *list = {options, 4, 4};
 }
 
+// The game serves the platform with its best own model. The player can pick another one,
+// the starter model included. Layouts of this build: Id 0, Tier 0x20, Quality 0x34, size 0x78.
+static int chosenModel = -1;  // -1: the best one
+extern "C" const char* chooseModel(const char* model, const char* end) {
+    const char *best = nullptr, *chosen = nullptr;
+    for (; model != end; model += 0x78) {
+        if (chosenModel >= 0 && readField<int>(model, 0) == chosenModel) chosen = model;
+        if (readField<int>(model, 0x20) > 0 &&
+            (!best || readField<float>(model, 0x34) > readField<float>(best, 0x34))) best = model;
+    }
+    return best && chosen ? chosen : best;  // without an own model there is no platform
+}
+
 #ifdef ACCOUNTING_TEST
 #undef NDEBUG
 #include <cassert>
@@ -108,6 +121,7 @@ extern "C" void testOptions(OptionList*, const void* selector, OptionList* out);
 extern "C" void testRackOptions(OptionList*, int selected, OptionList* out);
 extern "C" void testCount(const char* rack, int* group);
 extern "C" int testSelected(int selected, const int* group);
+extern "C" const char* testModel(const char* model, const char* end);
 static int mixedCalls;
 static void* fakeMixed(void* out) { ++mixedCalls; return out; }
 extern "C" { void* (*mixedText)(void*) = fakeMixed; }
@@ -134,6 +148,16 @@ static void groupSelector() {
     assert(testSelected(-1,cloud)==-5 && mixedCalls==1);      // Cloud and AI Platform: mixed
     assert(testSelected(-1,ai)==3 && mixedCalls==1);          // only AI Platform
 }
+static void modelChoice() {
+    char m[4][0x78]{};
+    auto add=[&](int i,int tier,float quality) { memcpy(m[i],&i,4); memcpy(m[i]+0x20,&tier,4); memcpy(m[i]+0x34,&quality,4); };
+    add(0,0,9); add(1,1,1.2f); add(2,2,1.5f); add(3,2,1.5f);
+    assert(testModel(m[0],m[4])==m[2]);                  // the starter never wins by itself, the first of equals does
+    for (int i=0;i<4;++i) { chosenModel=i; assert(testModel(m[0],m[4])==m[i]); }
+    assert(testModel(m[0],m[3])==m[2]);                  // the chosen model is gone
+    chosenModel=0; assert(!testModel(m[0],m[1]) && !testModel(m[0],m[0]));
+    chosenModel=-1;
+}
 static char rack[0x710], projects[0x200], frame[0x100], state[0x400], platform[0x100];
 static int list, listed;
 static void* fakeList(char* p, void* l) {
@@ -154,6 +178,7 @@ static void clear() { output=available=0; listed=0; memset(projects,0,sizeof pro
 static float capacity() { return readField<float>(platform,0xe8); }
 int main() {
     groupSelector();
+    modelChoice();
     RackCheck table[0x100]{};
     const RackCheck* vtable = table;
     table[0x778/8] = [](const char* r) { return r[0x5d2]==0; };
@@ -226,7 +251,7 @@ int main() {
 #include <bcrypt.h>
 #pragma comment(lib,"bcrypt.lib")
 extern "C" const unsigned char collectSite[25], platformSite[62], projectsSite[12], cloudSite[12],
-    optionsSite[13], countSite[53], selectedSite[15], rackOptionsSite[28];
+    optionsSite[13], countSite[53], selectedSite[15], rackOptionsSite[28], modelSite[39];
 extern "C" { void* (*mixedText)(void*); }
 static const unsigned char limit[1] = {PLATFORM_MODE}, never[2] = {0x90, 0x90};
 // In the order of production.json.
@@ -236,6 +261,7 @@ static const struct { const unsigned char* code; int size; size_t address; } sit
     {limit, 1, 0x4FB7F2B}, {limit, 1, 0x4FB806E}, {limit, 1, 0x4FA66A7}, {limit, 1, 0x4FC427E},
     {optionsSite, 13, 0x526C03B}, {countSite, 53, 0x52A0C96}, {selectedSite, 15, 0x5271C6D}, {limit, 1, 0x52A12FE},
     {rackOptionsSite, 28, 0x53389FA}, {limit, 1, 0x531C470}, {never, 2, 0x532A4A5},
+    {modelSite, 39, 0x4D9323B},
 };
 
 static bool supported() {
@@ -290,7 +316,7 @@ ENTRY(ai_bind) {
     mixedText=game<void* (*)(void*)>(0x52DA8C0);
     fillOption=platformOption;
     supportedHost=true;
-    static char hex[(25+62+12+12+4+13+53+15+1+28+1+2)*3+1];
+    static char hex[(25+62+12+12+4+13+53+15+1+28+1+2+39)*3+1];
     char* out=hex;
     for(auto& site:sites)
         for(int i=0;i<site.size;++i) out+=snprintf(out,4,"%02X%c",site.code[i],i+1<site.size?' ':'\n');
@@ -311,5 +337,13 @@ ENTRY(ai_state) {
     snprintf(out,sizeof out,"%d %.3f",active(),output);
     return out;
 }
-ENTRY(ai_reset) { output=available=0; return ""; }
+ENTRY(ai_reset) { output=available=0; chosenModel=-1; return ""; }
+// The id of the model the platform runs on, -1 for the best one.
+ENTRY(ai_model) {
+    char* end;
+    auto id=text ? strtol(text,&end,10) : -2;
+    if(id<-1 || id>1000000 || end==text || *end) return nullptr;
+    chosenModel=int(id);
+    return "";
+}
 #endif

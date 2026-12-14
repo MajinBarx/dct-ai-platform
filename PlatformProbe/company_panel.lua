@@ -144,9 +144,12 @@ local function mount(menu,f,options,heading)
     return w
   end
   -- An outline cannot change once it is on screen. Two boxes, one inside the other, can.
-  local function frame(content,radius,padding)
+  local function frame(content,radius,padding,centred)
     local clear={R=0,G=0,B=0,A=0}
     local outer,inner=rounded(clear,clear,radius,0,pad(1,1)),rounded(clear,clear,radius-1,0,padding)
+    -- A box passes its alignment on only when the content comes in.
+    inner:SetVerticalAlignment(2)
+    if centred then inner:SetHorizontalAlignment(2) end
     inner:SetContent(content)
     inner:SetVisibility(3)
     outer:SetContent(inner)
@@ -216,7 +219,6 @@ local function mount(menu,f,options,heading)
     slot:SetVerticalAlignment(2)
     line:AddChildToHorizontalBox(tab.caption):SetVerticalAlignment(2)
     tab.frame=frame(line,style.SmallCornerRadius,pad(0,0))
-    tab.frame.inner:SetVerticalAlignment(2)
     tab.widget=tab.frame.outer
     tab.style=style
     return tab

@@ -22,7 +22,8 @@ local qualities={9,2,3,3}
 lab.Models={ForEach=function(_,fn)
   -- The starter model has tier 0. The platform never uses it.
   for id,quality in ipairs(qualities) do
-    fn(id,{get=function() return {Id=id-1,Tier=id-1,Name=FString("Model"..id-1),Quality=quality} end})
+    fn(id,{get=function() return {Id=id-1,Tier=id-1,Name=FString("Model"..id-1),Quality=quality,
+      TrainingTokens=id*1000,Luck=id/8} end})
   end
 end}
 function pc:ServerSetActiveModel() error("the model for projects is not ours to change") end
@@ -65,8 +66,10 @@ DCT.hook=function(name,fn) hooks[name]=fn end
 DCT.key=function(_,fn) clicks[#clicks+1]=fn end
 local expected="Clear active"
 DCT.warn=function(fmt,err) if not (fmt..tostring(err)):find(expected) then error(err) end end
-local enabled=true
-package.loaded.bridge={active=function() return enabled end,output=function() return 200 end}
+local enabled,choice=true,{saved=-1}
+package.loaded.bridge={active=function() return enabled end,output=function() return 200 end,
+  restoreModel=function(key) choice.key=key; choice.restored=(choice.restored or 0)+1; return choice.saved end,
+  setModel=function(key,id) assert(key==choice.key); choice.saved=id end}
 dofile(dir.."/main.lua")
 events.game_ready(state)
 local function tick()
@@ -137,9 +140,24 @@ assert(platform()=="1" and racks[1].RackMode==3)
 has("AI Platform|Release",rowOf("Node1"))
 has("Assigned 1 racks",cards[1])
 assert(not pcall(selectRow,"Assigned production"),"all output goes to the platform, there is nothing to set")
-has("Model2|best model",tiles[4])
-press(tiles[4])
-assert(lab.ActiveModelId==0 and platform()=="1","the tile only shows the model")
+-- The player can pick every model, the starter too. The model for projects stays as it is.
+local function side(i) return tiles[4].content.content.children[i].content end
+has("Model2|x3.00  best model",tiles[4])
+assert(choice.key=="1 2000 0.250000" and choice.restored==1)
+press(side(3)); has("Model1|x2.00  your choice",tiles[4]); assert(choice.saved==1)
+has("Model1 now runs your AI platform",cards[1])
+press(side(3)); has("Model0|x9.00  starter model",tiles[4]); assert(choice.saved==0)
+press(side(3)); assert(choice.saved==0,"nothing before the first model")
+-- Another load of the same game keeps the choice, even with the page closed.
+world=object("World"); events.game_ready(state); timers[3]()
+assert(choice.restored==2 and choice.saved==0)
+for i=1,4 do tick() end
+has("Model0|x9.00  starter model",tiles[4])
+press(side(4)); press(side(4)); has("Model2|x3.00  best model",tiles[4])
+assert(choice.saved==-1,"the best model stays automatic")
+press(side(4)); has("Model3|x3.00  your choice",tiles[4]); assert(choice.saved==3)
+press(side(3)); assert(choice.saved==-1)
+assert(lab.ActiveModelId==0 and platform()=="1")
 qualities={9}
 for i=1,4 do tick() end
 has("None|train one in the Model Lab",tiles[4])

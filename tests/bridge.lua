@@ -1,7 +1,7 @@
 -- Both approvals, the ModKit patch group and the live check, with a simulated DLL.
 package.path="gameplay/PlatformProbe/?.lua;"..package.path
 local function hex(n,size) return (("%02X "):format(n):rep(size):gsub(" $","")) end
-local SITES={{25,0},{62,0},{12,6},{12,10},{1,2},{1,1},{1,3},{1,3},{13,0},{53,0},{15,0},{1,0},{28,0},{1,0},{2,0}}
+local SITES={{25,0},{62,0},{12,6},{12,10},{1,2},{1,1},{1,3},{1,3},{13,0},{53,0},{15,0},{1,0},{28,0},{1,0},{2,0},{39,0}}
 local function bound()
   local lines={}
   for i,site in ipairs(SITES) do lines[i]=hex(i,site[1]).."\n" end
@@ -10,10 +10,12 @@ end
 local codeApproved,dllReason,bindAnswer=false,"not approved",bound()
 local calls,answer={},"0 0.000"
 local clock=1000
+local files={}
 local realTime=os.time
 os.time=function() return clock end
 package.loaded["dctmk.util"]={join=function(a,b) return a.."/"..b end,trim=function(s) return (s:gsub("^%s+",""):gsub("%s+$","")) end,
-  read_file=function() return codeApproved and "Other\n PlatformProbe # yes\n" or "# PlatformProbe" end}
+  write_file=function(path,text) assert(path=="mods/_PlatformProbe_models.txt"); files[path]=text; return true end,
+  read_file=function(path) if path:find("models") then return files[path] end; return codeApproved and "Other\n PlatformProbe # yes\n" or "# PlatformProbe" end}
 local patches={mods_dir="mods",groups={}}
 local early=0
 function patches.sync(allow)
@@ -87,6 +89,12 @@ assert(b.output()==12.5 and b.output()==12.5 and #calls==1,"one DLL call must se
 clock=clock+2
 b.output()
 assert(#calls==2)
+-- Every playthrough keeps its own model. The best one needs no entry.
+assert(b.restoreModel("1 5 0.5")==-1 and calls[3][1]=="ai_model" and calls[3][2]=="-1")
+b.setModel("1 5 0.5",0); b.setModel("1 7 0.25",2)
+assert(b.restoreModel("1 5 0.5")==0 and b.restoreModel("1 7 0.25")==2 and calls[#calls][2]=="2")
+b.setModel("1 5 0.5",-1)
+assert(b.restoreModel("1 5 0.5")==-1 and files["mods/_PlatformProbe_models.txt"]=="1 7 0.25\t2\n")
 g.items[8].active=false
 assert(not b.active())
 os.time=realTime

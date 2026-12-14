@@ -1,5 +1,12 @@
 # AI Platform Control changelog
 
+## 0.7.6
+
+- You can pick the model your AI platform runs on: use the arrows in the Model tile of Company > Systems > AI Platform. Every trained model and the starter model can be chosen. A weaker model brings fewer users and less money.
+- The best model stays the default, and a better one takes over by itself. If you pick another one, it stays until you change it, also after loading. The model for new projects is not touched.
+- Fixed the text in the Assign and Release buttons, which sat in the top left corner.
+- One more code change, and a new platform.dll: it needs a new line in `DCTMods/dll_mods.txt`.
+
 ## 0.7.5
 
 - Company > Systems > AI Platform now looks like the game's own pages: tiles for rack output, used and unused tokens and the model, then one card for racks and one for rack groups side by side. Every entry has its own Assign or Release button.

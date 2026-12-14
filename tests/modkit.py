@@ -43,6 +43,8 @@ def exports(dll):
     assert call("ai_bind") is None, "a foreign program must be refused"
     assert call("ai_state") == b"0 0.000"
     assert call("ai_reset") == b"" and call("ai_state") == b"0 0.000"
+    assert call("ai_model", b"2") == b"" and call("ai_model", b"-1") == b""
+    assert all(call("ai_model", text) is None for text in (b"", b"-2", b"2x", b"9999999"))
     print("PASS DLL functions")
 
 

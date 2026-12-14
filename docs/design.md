@@ -5,7 +5,7 @@ The goal is to make AI Platform an independent fourth workload alongside Mining,
 ## Workload assignment
 
 - Offer one selector for all four workloads on a rack and in Agent Ops > Compute for a group. A rack should not appear assigned to another workload at the same time. Clear conflicts with active stock work and show pending transitions rather than claiming a rack was switched early.
-- Show the model the platform runs on. All tokens of an assigned rack go to the platform. Show assigned racks, their output, what is used and real serving performance.
+- Let the player pick the model the platform runs on. All tokens of an assigned rack go to the platform. Show assigned racks, their output, what is used and real serving performance.
 - Keep assignments across save reloads without silently changing unrelated racks. Since 0.4.0 AI Platform is a real rack mode. See [how it works](fourth-mode.md).
 
 ## Token rules
@@ -14,7 +14,7 @@ A rack works either for the company or for the platform. All tokens of AI Platfo
 
 ## Models, saves and the Systems page
 
-The game picks the platform's model itself (`0x4D931C0`): the own model with the highest quality, never the starter model. The active model (`ServerSetActiveModel`) only decides what new projects run on. Until 0.7.3 the mod offered that setting as if it changed the platform. Now it only shows the model in use.
+The game picks the platform's model itself (`0x4D931C0`): the own model with the highest quality, never the starter model. The active model (`ServerSetActiveModel`) only decides what new projects run on. Since 0.7.6 a code change at `0x4D9323B` asks `platform.dll` first, so the player can pick any model. The save has no place for that, so `DCTMods/_PlatformProbe_models.txt` keeps it. Its key is made from the first own model, whose random luck value differs in every playthrough.
 
 Assignments should survive a reload. There are no stored tokens to save.
 

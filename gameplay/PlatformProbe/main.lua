@@ -96,17 +96,38 @@ local function toggle(list)
   return "Assigned "..n.." racks"
 end
 local function val(n) return type(n)=="number" and ("%.1f"):format(n) or "Unavailable" end
--- The game always serves the platform with the best own model: highest quality, and not
--- the starter model, which has tier 0. The active model only matters for new projects.
-local function platformModel()
-  local lab=gs.ModelLab
-  if not valid(lab) then return end
-  local name,best
+-- The platform runs on the best own model (the starter model has tier 0) until the player
+-- picks another one. The game's active model only matters for new projects.
+local chosen,restored=-1,nil
+local function models()
+  local lab,list=gs.ModelLab,{}
+  if not valid(lab) then return list end
   lab.Models:ForEach(function(_,entry)
     local m=entry:get()
-    if m.Tier>0 and (not best or m.Quality>best) then name,best=m.Name:ToString(),m.Quality end
+    local item={id=m.Id,name=m.Name:ToString(),quality=m.Quality,own=m.Tier>0}
+    list[#list+1]=item
+    if item.own and (not list.best or item.quality>list.best.quality) then list.best=item end
+    -- The first own model never changes its luck or training, so it tells playthroughs apart.
+    if item.own and (not list.first or item.id<list.first) then
+      list.first=item.id
+      list.key=("%d %s %.6f"):format(item.id,tostring(m.TrainingTokens),m.Luck)
+    end
   end)
-  return name
+  if list.key and restored~=version and bridge.active() then
+    chosen=bridge.restoreModel(list.key)
+    restored=version
+  end
+  list.current=list.best
+  for _,item in ipairs(list) do if list.best and restored==version and item.id==chosen then list.current=item end end
+  return list
+end
+local function pick(id)
+  local list=models()
+  assert(list.key and restored==version,"Train your own model first.")
+  -- The best one stays automatic: a better model takes over by itself.
+  chosen=id==list.best.id and -1 or id
+  bridge.setModel(list.key,chosen)
+  for _,item in ipairs(list) do if item.id==id then return item.name.." now runs your AI platform" end end
 end
 local function snapshot(data,selected)
   local result={supply={},drain={}}
@@ -128,7 +149,9 @@ local function snapshot(data,selected)
     row(single,"fault",nil,bridge.message)
     return result
   end
-  local model=platformModel()
+  local list=models()
+  local active=list.current
+  local model=active and active.name
   local output=bridge.output()
   local platform=gs.Platform
   local state=valid(platform) and platform.State
@@ -140,7 +163,14 @@ local function snapshot(data,selected)
   view.tiles={output={value=val(output),unit="tok/s"},
     used={value=val(used),unit=used and "tok/s",part=used and output>0 and used/output or 0},
     unused={value=used and val(math.max(0,output-used)) or "-",unit=used and "tok/s"},
-    model={value=model or "None",unit=model and "best model" or "train one in the Model Lab"}}
+    model={value=model or "None",unit=active and ("x%.2f  "):format(active.quality)..
+      (active==list.best and "best model" or active.own and "your choice" or "starter model") or "train one in the Model Lab"}}
+  for i,item in ipairs(list) do
+    if item==active then
+      local function step(other) return other and function() run(function() return pick(other.id) end) end end
+      view.tiles.model.previous,view.tiles.model.next=step(list[i-1]),step(list[i+1])
+    end
+  end
   if selected.assigned then
     view.release=function() run(function() return "Released "..modes.release(members()).." racks" end) end
   end
@@ -150,7 +180,7 @@ local function snapshot(data,selected)
       val(output).." tok/s",val(used)..(used and " tok/s" or ""),
       used and val(math.max(0,output-used)).." tok/s" or "","")
     row(rows,"detail",nil,info)
-    row(rows,"section",nil,"Model    "..(model or "None"),"","","",model and "Best model" or "")
+    row(rows,"section",nil,"Model    "..(model or "None"),"","","",model and (active==list.best and "Best model" or "Your choice") or "")
     if not model then row(rows,"detail",nil,"Train your own model in the Model Lab first.") end
     if selected.assigned then
       row(rows,"stage",function()
@@ -240,3 +270,7 @@ page.generation=function() return version end
 panel.start(page)
 modes=require("modes")(assign,current,player)
 require("platform_page")(hud,bridge)
+-- After a load the choice has to apply without opening the page.
+DCT.every(1000,function()
+  if restored~=version and current(gs) and bridge.active() then try(models) end
+end)

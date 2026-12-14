@@ -58,8 +58,7 @@ return function(ui)
   end
   local function button(width,code)
     local text=code and icon(code,15,style.Text) or label(11.5,style.Text,"SemiBold")
-    local f=ui.frame(text.widget,style.SmallCornerRadius,pad(0))
-    middle(f.inner)
+    local f=ui.frame(text.widget,style.SmallCornerRadius,pad(0),true)
     local c={widget=sized(f.outer,width,34),text=text,frame=f}
     function c.set(value,kind,fn)
       if not code then set(text,value) end
@@ -81,13 +80,14 @@ return function(ui)
     return c
   end
   local page=ui.page
-  local function tile(code,caption,color,bar,size)
-    local body,value,unit=new("VerticalBox"),label(size or 21,style.Text,"Bold"),label(12,style.TextSubtle)
+  local function tile(code,caption,color,bar,selector)
+    local body,value,unit=new("VerticalBox"),label(selector and 14 or 21,style.Text,"Bold"),label(12,style.TextSubtle)
     body:AddChildToVerticalBox(ui.text(caption,12,style.TextSubtle))
     local line=new("HorizontalBox")
     add(line,value.widget)
-    add(line,unit.widget,6)
+    if not selector then add(line,unit.widget,6) end
     body:AddChildToVerticalBox(line)
+    if selector then body:AddChildToVerticalBox(unit.widget) end
     local t={value=value,unit=unit}
     if bar then
       local track,full,rest=new("HorizontalBox"),ui.box(color,color,2,0,pad(0)),ui.box(style.TrackFill,color,2,0,pad(0))
@@ -105,6 +105,11 @@ return function(ui)
     local content=new("HorizontalBox")
     add(content,badge(code,48,color))
     add(content,body,12,1)
+    if selector then
+      t.previous,t.next=button(34,ICON.previous),button(34,ICON.next)
+      add(content,t.previous.widget,8)
+      add(content,t.next.widget,6)
+    end
     local card=ui.panel("Card",style.CornerRadius,pad(16,0))
     card:SetVerticalAlignment(CENTER)
     card:SetContent(content)
@@ -115,7 +120,7 @@ return function(ui)
     {"output",ICON.speed,"From racks",style.LabText},
     {"used",ICON.public,"Used",style.Success,true},
     {"unused",ICON.unused,"Unused",style.AccentBright},
-    {"model",ICON.model,"Model",style.LabText,false,16},
+    {"model",ICON.model,"Model",style.LabText,false,true},
   }) do
     local w,t=tile(d[2],d[3],d[4],d[5],d[6])
     tiles[d[1]]=t
@@ -224,6 +229,9 @@ return function(ui)
       local d=t[name] or {}
       set(tile.value,d.value or "-"); set(tile.unit,d.unit or "")
       if tile.bar then tile.bar(d.part or 0) end
+      for _,side in ipairs({"previous","next"}) do
+        if tile[side] then tile[side].set(nil,d[side] and "Secondary" or "Off",d[side]) end
+      end
     end
     note(racks,failure and "The page could not be read." or not data and "Loading..." or data.fault or data.note,
       (failure or data and data.fault) and style.Danger)

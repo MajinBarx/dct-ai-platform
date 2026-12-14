@@ -6,9 +6,10 @@ extern takesProjects:proc
 extern servesCloud:proc
 extern serve:proc
 extern addOption:proc
+extern chooseModel:proc
 extern mixedText:qword
 public rackOptionsSite
-public collectSite, platformSite, projectsSite, cloudSite, optionsSite, countSite, selectedSite
+public collectSite, platformSite, projectsSite, cloudSite, optionsSite, countSite, selectedSite, modelSite
 .code
 ; The two writes belong to the replaced instructions.
 collectEntry proc
@@ -280,5 +281,23 @@ ifdef ACCOUNTING_TEST
     pop rbp
     ret
 testSelected endp
+; testModel(first, end)
+testModel proc
+    push rdi
+    sub rsp,32
+    xor edi,edi
+endif
+; rcx and rdx hold the first model and the end of the list, the choice belongs in rdi.
+modelSite label byte
+    mov rax, offset chooseModel
+    call rax
+    mov rdi, rax
+    db (39 - ($ - modelSite)) dup (90h)
+ifdef ACCOUNTING_TEST
+    mov rax,rdi
+    add rsp,32
+    pop rdi
+    ret
+testModel endp
 endif
 end
