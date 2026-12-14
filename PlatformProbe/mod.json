@@ -1,12 +1,23 @@
 {
   "id": "PlatformProbe",
-  "name": "AI Platform Control Diagnostics",
-  "version": "0.1.4",
+  "name": "AI Token Diagnostics",
+  "version": "0.1.5",
   "author": "JCoNet LTD",
-  "description": "Read-only rack and token-credit capture (Ctrl+F2). No gameplay changes.",
+  "description": "Read-only AddTokens diagnostic. Ctrl+F2 traces company token credits by source category. Optional Company page.",
   "min_modkit": "0.2.1",
   "multiplayer": "host_only",
   "settings": [
+    {
+      "key": "show_tab_panel",
+      "type": "bool",
+      "default": false,
+      "label": {
+        "en": "Show AI Token Diagnostics in Company"
+      },
+      "help": {
+        "en": "Add an optional read-only page under Systems. Ctrl+F2 works with the page off."
+      }
+    },
     {
       "key": "trace_seconds",
       "type": "number",
@@ -15,7 +26,7 @@
         "en": "Token trace duration"
       },
       "help": {
-        "en": "How long Ctrl+F2 records passive rack production. Press the key again to stop early."
+        "en": "How long to observe AddTokens calls. Press Ctrl+F2 again to stop early."
       },
       "min": 5,
       "max": 60,
@@ -30,7 +41,7 @@
         "en": "Detailed credits to log"
       },
       "help": {
-        "en": "Set 0 for balance, rack and count summaries only. Calls are counted even when details are off."
+        "en": "Maximum individual AddTokens events written to the log per trace. Set 0 for summaries only."
       },
       "min": 0,
       "max": 25,
