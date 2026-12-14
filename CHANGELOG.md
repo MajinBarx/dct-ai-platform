@@ -1,5 +1,12 @@
 # AI Platform Control changelog
 
+## 0.6.0
+
+- The platform has no reserve any more. It uses what its racks produce right now, and unused output is lost. Tokens saved up with older versions are not used.
+- The AI Platform page shows what the racks supply, what customers use and what is unused.
+- The mod no longer writes DCTMods/_PlatformProbe_reserve.txt. You can delete the file.
+- New platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
+
 ## 0.5.1
 
 - Needs ModKit 0.5.2. Older versions can start timers while this mod applies its code changes, and both would use ModKit's patch helper at once.

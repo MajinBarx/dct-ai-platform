@@ -41,11 +41,8 @@ def exports(dll):
         function.argtypes, function.restype = [ctypes.c_char_p], ctypes.c_char_p
         return function(text)
     assert call("ai_bind") is None, "a foreign program must be refused"
-    assert call("ai_state") == b"0 0.000 0"
-    assert call("ai_restore", b"1234.568 99") == b"" and call("ai_state") == b"0 1234.568 99"
-    assert call("ai_restore", b"broken") is None and call("ai_restore", b"-1 0") is None
-    assert call("ai_state") == b"0 1234.568 99"
-    assert call("ai_reset") == b"" and call("ai_state") == b"0 0.000 0"
+    assert call("ai_state") == b"0 0.000"
+    assert call("ai_reset") == b"" and call("ai_state") == b"0 0.000"
     print("PASS DLL functions")
 
 

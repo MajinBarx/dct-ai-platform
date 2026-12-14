@@ -8,7 +8,7 @@ local function bound()
   return table.concat(lines)
 end
 local codeApproved,dllReason,bindAnswer=false,"not approved",bound()
-local calls,answer={},"0 0.000 0"
+local calls,answer={},"0 0.000"
 local clock=1000
 local realTime=os.time
 os.time=function() return clock end
@@ -79,19 +79,14 @@ assert(early==1)
 assert(g.items[1].replace==hex(1,25) and g.items[2].replace==hex(2,62) and g.items[8].replace==hex(8,1) and not b.active())
 apply(g)
 assert(not b.active() and not b.active() and #warnings==1 and b.message:find("mismatch"))
-answer="1 12.500 7"
+answer="1 12.500"
 clock=clock+2
 calls={}
 assert(b.active() and b.active())
-local reserved,spent,at=b.read()
-assert(reserved==12.5 and spent==7 and at==clock and #calls==1,"one DLL call must serve repeated reads")
+assert(b.output()==12.5 and b.output()==12.5 and #calls==1,"one DLL call must serve repeated reads")
 clock=clock+2
-b.read()
+b.output()
 assert(#calls==2)
-b.restore(1234.5678,99)
-assert(calls[3][1]=="ai_restore" and calls[3][2]=="1234.568 99")
-b.read()
-assert(#calls==4,"a restore must drop the cached state")
 g.items[8].active=false
 assert(not b.active())
 os.time=realTime

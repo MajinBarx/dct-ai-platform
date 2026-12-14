@@ -104,8 +104,8 @@ function M.active()
   local now=os.time()
   if not state or now-state.at>=KEEP or now<state.at then
     local ok,answer=pcall(call,"ai_state")
-    local live,reserved,spent=tostring(answer):match("^([01]) ([%d%.]+) (%d+)$")
-    state={at=now,live=ok and live=="1",reserved=tonumber(reserved),spent=tonumber(spent)}
+    local live,output=tostring(answer):match("^([01]) ([%d%.]+)$")
+    state={at=now,live=ok and live=="1",output=tonumber(output)}
   end
   if not state.live then
     M.message="Routing disabled. Live patch mismatch. Restart the game."
@@ -118,15 +118,9 @@ function M.active()
   return true
 end
 
--- Reserve, spent, and the time these values were read.
-function M.read()
+-- Tokens per second that all platform racks supply right now.
+function M.output()
   assert(M.active(),M.message)
-  return state.reserved,state.spent,state.at
-end
-
--- Adds a saved balance to whatever has been produced since the load.
-function M.restore(reserved,spent)
-  call("ai_restore",("%.3f %.0f"):format(reserved,spent))
-  state=nil
+  return state.output
 end
 return M

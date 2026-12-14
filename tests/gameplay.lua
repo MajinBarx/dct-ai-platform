@@ -64,14 +64,9 @@ DCT.key=function(_,fn) clicks[#clicks+1]=fn end
 local expected="Clear active"
 DCT.warn=function(fmt,err) if not (fmt..tostring(err)):find(expected) then error(err) end end
 local enabled=true
-package.loaded.bridge={active=function() return enabled end,read=function() return 500,100,os.time() end}
-local reserveRestarts=0
-package.loaded.reserve=function(_,gameState)
-  return function() reserveRestarts=reserveRestarts+1; assert(gameState()==nil) end
-end
+package.loaded.bridge={active=function() return enabled end,output=function() return 200 end}
 dofile(dir.."/main.lua")
 events.game_ready(state)
-assert(reserveRestarts==1)
 local function tick()
   for i=1,28 do timers[1]() end
 end

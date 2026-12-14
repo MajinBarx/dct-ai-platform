@@ -20,17 +20,14 @@ local function hud()
   end
 end
 local gs,world,inventory,expires
-local priorSpend,priorTime
 local notice,picker,version=nil,nil,0
-local restartReserve,modes
+local modes
 local page={order=2,title="AI Platform",first="Racks",second="Groups",glyph=0xE322,
   subtitle="Serving and rack assignments",headers=2,refresh=1500}
 local function reset()
   gs,world,inventory,expires=nil,nil,nil,nil
   notice,picker=nil,nil
-  priorSpend,priorTime=nil,nil
   version=version+1
-  if restartReserve then restartReserve() end
 end
 DCT.on("map_loaded",reset)
 DCT.on("game_ready",function(state)
@@ -141,21 +138,18 @@ local function snapshot(data,selected)
   local list,active=models()
   local model="Choose trained model"
   for _,m in ipairs(list) do if m.id==active then model=m.name end end
-  local reserved,spent,now=bridge.read()
-  local paid="Sampling"
-  if priorTime and now>priorTime and now-priorTime<=10 and spent>=priorSpend then
-    paid=val((spent-priorSpend)/(now-priorTime)).." tok/s"
-  end
-  if now~=priorTime then priorSpend,priorTime=spent,now end
+  local output=bridge.output()
   local platform=gs.Platform
   local state=valid(platform) and platform.State
-  local serving=state and val(state.ServedPerSecond) or "Unavailable"
+  local used=state and state.ServedPerSecond
+  if type(used)~="number" then used=nil end
   local info=notice or (state and state.bFounded and "Select an idle rack or group to route its output." or "Found your platform in the game to start serving.")
   notice=nil
   local function controls(rows)
-    row(rows,"heading",nil,"Production","Reserve","Spent","Paid / real sec","Game serving")
+    row(rows,"heading",nil,"Production","From racks","Used","Unused","")
     row(rows,"section",nil,("%d assigned racks with output"):format(selected.count),
-      ("%.0f tok"):format(reserved),("%.0f tok"):format(spent),paid,serving.." tok/s")
+      val(output).." tok/s",val(used)..(used and " tok/s" or ""),
+      used and val(math.max(0,output-used)).." tok/s" or "","")
     row(rows,"detail",nil,info)
     row(rows,"stage",function() picker=picker~="model" and "model" or nil end,
       "Model    "..model,"","","",picker=="model" and "Back" or "Choose")
@@ -270,11 +264,8 @@ local function platformControl(change)
     assert(#list>0,"Train a model first.")
     return choose(list[index%#list+1].id)
   end
-  local reserve,spent=bridge.read()
-  return name,("%.0f reserved   /   %.0f spent"):format(reserve,spent)
+  local state=valid(gs.Platform) and gs.Platform.State
+  return name,("%.0f tok/s from racks   /   %s used"):format(bridge.output(),state and val(state.ServedPerSecond) or "0")
 end
 modes=require("modes")(assign,current,player,groups)
 require("rack_menu")(hud,current,run,modes,bridge,groups,platformControl)
-restartReserve=require("reserve")(bridge,function()
-  if current(gs) then return gs end
-end,function() return #members()>0 end)

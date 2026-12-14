@@ -1,6 +1,6 @@
 # AI Platform as a fourth rack mode
 
-Since 0.4.0 AI Platform is a real rack mode with the value 3. This page records how the game (Steam build 27358307, EXE SHA-256 `950cd3bc…8140`) handles it. The mode itself was confirmed in the game with a [lab test](../lab/README.md#fourthmodetest) on 2026-12-14. A first in-game test of 0.4.0 on 2026-12-14 confirmed the menus, the credits to the reserve and the restored reserve after a reload.
+Since 0.4.0 AI Platform is a real rack mode with the value 3. This page records how the game (Steam build 27358307, EXE SHA-256 `950cd3bc…8140`) handles it. The mode itself was confirmed in the game with a [lab test](../lab/README.md#fourthmodetest) on 2026-12-14. A first in-game test of 0.4.0 on 2026-12-14 confirmed the menus, the token credits and the mode after a reload.
 
 ## Results of the lab test
 
@@ -42,9 +42,9 @@ Rack names cannot carry mod data. On load the game removes characters such as `[
 | `0x4DA3CDA` | The production tick tells `platform.dll` the elapsed time, then lists the Projects racks as before |
 | `0x4D8FED6` | That list looks at every rack once. `platform.dll` credits mode 3 racks here, only during the production tick. The list itself stays the same |
 | `0x4D460BE` | Cloud's rack list skips racks in mode 3 or switching to it |
-| `0x4DA3816` | The platform pays from the mod's reserve |
+| `0x4DA3816` | The platform pays from the output of its racks in the same tick. The game calls this right after the production tick's rack list |
 
-The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All eight belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes, and keeps checkpoints of the reserve in `_PlatformProbe_reserve.txt`.
+The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All eight belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes.
 
 ## Still unknown
 

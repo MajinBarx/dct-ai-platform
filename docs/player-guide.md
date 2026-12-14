@@ -5,9 +5,9 @@ Use a disposable solo save. The current experimental Windows gameplay build targ
 1. Back up your saves and close the game. Import the newest `PlatformProbe-v<version>.zip` from [GitHub Releases](https://github.com/jcodog/dct-ai-platform/releases) into DCT Launcher. This replaces AI Token Diagnostics. The DLL is already bundled.
 2. Enable the mod and approve its code changes in the launcher. Then approve the DLL: copy the line `PlatformProbe@...` from UE4SS.log, or from the `.sha256` file of the release, into `DCTMods/dll_mods.txt`. Create that file if it does not exist. The line is only valid for this exact DLL, so a later version may need a new one. Restart the game. Open Company > Systems > AI Platform, and choose a trained model.
 3. Assign an idle rack or group there, or use **AI Platform** in the rack **Mode** or **Agent Ops > Compute** selector. The rack **Group** control still handles membership. A rack finishes its running project before it switches. Pick a stock mode to cancel or release an assignment.
-4. Run the platform with customer demand. Compare reserve credits, spending and game serving. The log message `Verified live rack mode, token routing and platform payment instructions` is a readiness check, not proof of correct accounting on your save.
+4. Run the platform with customer demand. Compare **From racks**, **Used** and **Unused** on the AI Platform page. The log message `Verified live rack mode, token routing and platform payment instructions` is a readiness check, not proof of correct accounting on your save.
 
-All tokens of an AI Platform rack go to the platform, none go directly to the company. The other racks work for the company as before. The reserve and the spending totals are restored when you load a save. If routing is unavailable, do not treat the stock controls or a rising balance as proof that the mod is working.
+All tokens of an AI Platform rack go to the platform, none go directly to the company. The other racks work for the company as before. There is no reserve: what customers do not need right now is lost. If **Unused** stays high, switch a rack back to Projects. If customers need more than the racks supply, assign another one. If routing is unavailable, do not treat the stock controls as proof that the mod is working.
 
 ## Update from 0.3.0 or 0.4.0
 
@@ -16,7 +16,7 @@ Those versions wrote a label into the rack name, and the game damages it on load
 ## Remove the mod
 
 1. Load every save that uses the mod. Open Company > Systems > AI Platform and select **Release all racks**. Save the game.
-2. Close the game, then disable or remove the mod. Delete its lines from `DCTMods/dll_mods.txt` and `DCTMods/code_patches.txt`, and `DCTMods/_PlatformProbe_reserve.txt` if you don't need the reserve any more.
+2. Close the game, then disable or remove the mod. Delete its lines from `DCTMods/dll_mods.txt` and `DCTMods/code_patches.txt`. Versions before 0.6.0 also left `DCTMods/_PlatformProbe_reserve.txt`, which you can delete.
 
 If the mod is already gone, or off after a game update, the racks work as normal Projects racks. To use them for AI Platform again, set their mode again. Without the mod the platform pays from company tokens again.
 

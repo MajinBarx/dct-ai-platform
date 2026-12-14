@@ -5,8 +5,9 @@
 #include <cstdlib>
 #include <cstring>
 
-static double reserved;
-static int64_t spent;
+// The platform lives on what its racks produce right now. Output nobody uses is lost.
+static double output;     // tokens per second of all platform racks in the last tick
+static double available;  // at most one second of output, see collect()
 
 template<class T> static T readField(const char* object, size_t offset) {
     T value;
@@ -25,10 +26,10 @@ static bool stockCheck(const char* rack, size_t slot) {
 
 // All output of a platform rack goes to the platform, nothing to the company.
 // The same conditions as for a Projects rack: powered, not broken, has output.
-static void contribute(const char* rack, float seconds) {
+static void contribute(const char* rack) {
     if (!rack[0x4b0] || rack[0x5d0]) return;
-    double credit = double(readField<float>(rack, 0x554)) * seconds;
-    if (credit > 0 && std::isfinite(credit)) reserved += credit;
+    double rate = readField<float>(rack, 0x554);
+    if (rate > 0 && std::isfinite(rate)) output += rate;
 }
 
 // The production tick lists all Projects racks once. While it does, the same
@@ -36,18 +37,22 @@ static void contribute(const char* rack, float seconds) {
 using ListRacks = void* (*)(char* projects, void* list);
 static ListRacks listRacks;
 static bool producing;
-static float tickSeconds;
 
 extern "C" void* collect(char* projects, void* list, float seconds, int paused) {
-    producing = !paused && seconds > 0;
-    tickSeconds = seconds;
+    if (paused || !(seconds > 0) || !std::isfinite(seconds)) return listRacks(projects, list);
+    output = 0;
+    producing = true;
     auto result = listRacks(projects, list);
     producing = false;
+    // The game serves customers right after this, in whole tokens. Without one second
+    // of slack, short ticks and slow racks would be rounded down to nothing.
+    double most = output > 0 ? std::max(1.0, output * std::max(1.0f, seconds)) : 0;
+    available = std::min(available + output * seconds, most);
     return result;
 }
 
 extern "C" bool takesProjects(const char* rack) {
-    if (producing && isPlatform(rack)) contribute(rack, tickSeconds);
+    if (producing && isPlatform(rack)) contribute(rack);
     return stockCheck(rack, 0x778);
 }
 
@@ -57,24 +62,10 @@ extern "C" bool servesCloud(const char* rack) {
 }
 
 extern "C" int64_t serve(int64_t requested) {
-    if (requested <= 0 || reserved < 1) return 0;
-    auto paid = reserved >= double(requested) ? requested : int64_t(reserved);
-    reserved -= paid;
-    spent += paid;
+    if (requested <= 0 || available < 1) return 0;
+    auto paid = available >= double(requested) ? requested : int64_t(available);
+    available -= double(paid);
     return paid;
-}
-
-// "<reserve> <spent>" from an earlier checkpoint. Added, not assigned: racks may
-// already have produced between the load and this call.
-static bool restore(const char* text) {
-    const double limit = 9007199254740992.0;
-    char *next, *end;
-    double tokens = strtod(text, &next), paid = strtod(next, &end);
-    if (next == text || end == next || *end || !(tokens >= 0 && tokens < limit) || !(paid >= 0 && paid < limit))
-        return false;
-    reserved += tokens;
-    spent += int64_t(paid);
-    return true;
 }
 
 #ifdef ACCOUNTING_TEST
@@ -97,7 +88,7 @@ static void tick(float seconds, int paused=0) {
     assert(readField<int>(frame,0x9c)==0x80 && readField<int>(frame,0xa0)==-1 && !producing);
 }
 static double company() { return readField<double>(projects,0x168); }
-static void clear() { reserved=spent=0; listed=0; memset(projects,0,sizeof projects); }
+static void clear() { output=available=0; listed=0; memset(projects,0,sizeof projects); }
 int main() {
     RackCheck table[0x100]{};
     const RackCheck* vtable = table;
@@ -109,12 +100,33 @@ int main() {
     auto rate=[](float n) { memcpy(rack+0x554,&n,sizeof n); };
     rate(100);
     clear();
-    for(int i=0;i<8;++i) tick(0.125f);
-    assert(std::abs(reserved-100)<1e-10 && company()==0 && !listed);
-    testPlatform(17);testPlatform(100);
-    assert(testPlatform(1)==0 && std::abs(spent+reserved-100)<1e-10);
+    auto near=[](double a,double b) { return std::abs(a-b)<1e-9; };
+    // Enough output: every request is paid in the same tick.
+    for(int i=0;i<80;++i) { tick(0.125f); assert(testPlatform(12)==12); }
+    assert(output==100 && company()==0 && !listed);
+    // Too little output: the platform gets what the racks produce, not more.
     clear();
-    auto nothing=[] { return reserved==0 && company()==0; };
+    int64_t paid=0;
+    for(int i=0;i<80;++i) { tick(0.125f); paid+=testPlatform(1000); }
+    assert(paid==1000 && testPlatform(1)==0);
+    // No customers for a long time: nothing piles up beyond one second.
+    for(int i=0;i<10000;++i) tick(0.125f);
+    assert(near(available,100) && testPlatform(1000)==100 && testPlatform(1)==0);
+    tick(5); assert(near(available,500));               // one long tick counts in full
+    tick(0.125f); assert(near(available,100));
+    // A slow rack in short ticks still serves its whole tokens.
+    clear(); rate(10); paid=0;
+    for(int i=0;i<6400;++i) { tick(0.015625f); if(i%8==7) paid+=testPlatform(1); }
+    assert(paid==800);
+    rate(0.25f); clear();
+    for(int i=0;i<40;++i) tick(0.125f);
+    assert(testPlatform(5)==1);
+    rate(100); tick(1); tick(1,1); tick(0); assert(near(available,100));  // pause keeps it as it is
+    tick(NAN); tick(INFINITY); assert(near(available,100));
+    rack[0x5d2]=rack[0x5d3]=1; tick(0.125f); rack[0x5d2]=rack[0x5d3]=3;
+    assert(available==0 && output==0 && testPlatform(1)==0);  // no platform rack, no tokens
+    clear();
+    auto nothing=[] { return available==0 && output==0 && company()==0; };
     tick(1,1); assert(nothing());                       // paused by the game
     tick(0); assert(nothing());
     testProjects(rack); assert(nothing());              // other users of the rack list
@@ -130,13 +142,9 @@ int main() {
     rack[0x5d2]=rack[0x5d3]=0; rack[0x701]=1; assert(!testCloud(rack) && testProjects(rack));
     rack[0x701]=0; rack[0x5d2]=rack[0x5d3]=3;
     rate(42); tick(1);
-    assert(reserved==42 && company()==0);
+    assert(output==42 && available==42 && company()==0);
+    assert(testPlatform(0)==0 && testPlatform(-5)==0);
     assert(testPlatform(15)==15 && testPlatform(100)==27 && testPlatform(1)==0);
-    reserved=3;spent=2;
-    for(auto bad:{"","5","5 x","-1 0","0 -1","nan 0","inf 0","1e300 0","1 2 3"}) assert(!restore(bad));
-    assert(reserved==3 && spent==2);
-    assert(restore("100.5 40") && reserved==103.5 && spent==42);
-    assert(testPlatform(1000)==103 && spent==145);
 }
 #else
 #define WIN32_LEAN_AND_MEAN
@@ -200,12 +208,11 @@ static bool active() {
     for(auto& site:sites) if(memcmp(image+site.address,site.code,site.size)) return false;
     return true;
 }
-// "<live 0|1> <reserve> <spent>"
+// "<live 0|1> <output per second>"
 ENTRY(ai_state) {
     static char out[96];
-    snprintf(out,sizeof out,"%d %.3f %lld",active(),reserved,static_cast<long long>(spent));
+    snprintf(out,sizeof out,"%d %.3f",active(),output);
     return out;
 }
-ENTRY(ai_reset) { reserved=0; spent=0; return ""; }
-ENTRY(ai_restore) { return restore(text) ? "" : nullptr; }
+ENTRY(ai_reset) { output=available=0; return ""; }
 #endif
