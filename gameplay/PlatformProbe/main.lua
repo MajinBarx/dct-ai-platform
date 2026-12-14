@@ -240,4 +240,4 @@ page.render=render
 page.generation=function() return version end
 panel.start(page)
 modes=require("modes")(assign,current,player)
-require("rack_menu")(hud,current,run,modes,bridge)
+require("platform_page")(hud,bridge)

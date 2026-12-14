@@ -8,7 +8,6 @@ function methods:GetFullName() return self.kind end
 function pc:IsLocalController() return true end
 function pc:GetHUD() return hud end
 function hud:IsCompanyMenuOpen() return true end
-local inService=false
 
 local world=object("World")
 function methods:GetWorld() return world end
@@ -119,102 +118,21 @@ assert(platform()=="")
 for _,entry in ipairs(rows) do
   assert(entry.visibility==1 or entry.content.active.children[1].text~="Release all racks")
 end
-local service=object("Service")
-service.WidgetTree={}
-function service:IsVisible() return inService end
-hud.RackServiceWidget=service
-for _,field in ipairs({"ModeSelector","GroupSelector"}) do
-  local parent=object("VerticalBox")
-  service[field]=object("Selector")
-  local overlay=object("Overlay")
-  parent:add(overlay)
-  overlay:add(service[field])
-end
-inService=true
-hooks["/Script/AITycoon.DCTHUD:OpenRackService"](nil,{get=function() return racks[1] end})
-timers[2]()
-local overlay=service.ModeSelector.parent
-local row=overlay.children[2].children
-assert(service.ModeSelector.visibility==1 and #overlay.children==2 and #row==4)
-assert(#service.GroupSelector.parent.children==1)
-for i,label in ipairs({"Projects","Mining","Cloud","AI Platform"}) do assert(row[i].content.text==label) end
-press(row[4])
-assert(platform()=="1")
-press(row[4])
-assert(platform()=="1","selecting the active mode must be idempotent")
-local original=pc.ServerSetRackMode
-function pc:ServerSetRackMode() end
-press(row[3])
-assert(platform()=="1" and racks[1].RackMode==3,"rejected stock switch must preserve AI")
-press(row[1])
-assert(platform()=="1")
-pc.ServerSetRackMode=original
-press(row[2])
-assert(platform()=="" and racks[1].RackMode==1)
-press(row[4])
-assert(platform()=="1" and racks[1].RackMode==3,"Mining can switch straight to AI")
-press(row[1])
-assert(platform()=="" and racks[1].RackMode==0)
--- A running project ends first. Choosing Projects again cancels the switch.
-racks[1].AssignedProjectId=7
-press(row[4])
-assert(platform()=="1" and racks[1].RackMode==0 and racks[1].PendingRackMode==3)
-assert(row[4].content.text=="Switching...")
-press(row[1])
-assert(platform()=="" and racks[1].PendingRackMode==0 and racks[1].AssignedProjectId==7)
-press(row[4])
-finishProjects()
-assert(racks[1].RackMode==3 and row[4].content.text=="AI Platform")
-press(row[1])
 -- The game may refuse. Then nothing may look assigned.
 rented[racks[1]],expected=true,"refused AI Platform"
-press(row[4])
+pcall(selectRow,"Node1")
 assert(platform()=="" and racks[1].RackMode==0)
 rented,expected={},"Clear active"
-pc:ServerSetRackMode(racks[1],3)
--- Game build 27358307 places the rack selector in a grid.
-local grid=object("GridPanel")
-function grid:AddChildToGrid(w,r,c) self:add(w); w.Slot=object("GridSlot"); w.Slot.Row,w.Slot.Column=r,c; return w.Slot end
-for _,name in ipairs({"RowSpan","ColumnSpan","Layer"}) do
-  methods["Set"..name]=function(self,value) self[name]=value end
-end
-local second=object("Service")
-second.WidgetTree={}
-function second:IsVisible() return true end
-second.ModeSelector=object("Selector")
-second.ModeSelector.Slot={Row=2,Column=1,RowSpan=1,ColumnSpan=3,Layer=4,
-  Padding={Left=1,Right=2,Top=3,Bottom=4},HorizontalAlignment=0,VerticalAlignment=2}
-grid:add(second.ModeSelector)
-hud.RackServiceWidget=second
-timers[2]()
-local cell=grid.children[2]
-assert(second.ModeSelector.visibility==1 and cell.visibility==0 and #cell.children==4)
-assert(cell.Slot.Row==2 and cell.Slot.Column==1 and cell.Slot.ColumnSpan==3 and cell.Slot.Layer==4)
-press(cell.children[1])
-assert(platform()=="" and racks[1].RackMode==0)
-press(cell.children[4])
-assert(platform()=="1" and racks[1].RackMode==3)
-press(cell.children[1])
-assert(platform()=="")
--- An unknown layout is reported once and must not build widgets on every refresh.
-local third=object("Service")
-third.WidgetTree={}
-function third:IsVisible() return true end
-third.ModeSelector=object("Selector")
-local unknown=object("WrapBox")
-unknown:add(third.ModeSelector)
-hud.RackServiceWidget=third
-local warnings,construct,built=0,StaticConstructObject,0
-local stockWarn=DCT.warn
-DCT.warn=function(_,err) assert(err:find("Unsupported mode layout")); warnings=warnings+1 end
-StaticConstructObject=function(...) built=built+1; return construct(...) end
-timers[2]()
-local first=built
-for i=1,5 do timers[2]() end
-assert(warnings==1 and first>0 and built==first and third.ModeSelector.visibility~=1)
-StaticConstructObject,DCT.warn=construct,stockWarn
+-- The rack menu belongs to the game.
+local service=object("Service")
+function service:IsVisible() return true end
+service.ModeSelector=object("Selector")
+local box=object("VerticalBox")
+box:add(service.ModeSelector)
 hud.RackServiceWidget=service
-inService=false
+timers[2]()
+assert(#box.children==1 and service.ModeSelector.visibility~=1)
+assert(not next(hooks),"no hooks into the rack menu")
 local ops=object("AgentConsole")
 hud.AgentConsoleWidget=ops
 function ops:IsVisible() return true end
@@ -227,23 +145,26 @@ ops.Pages.active=compute
 timers[2]()
 assert(#stack.children==1 and compute.GroupBox.visibility~=1,"the group list belongs to the game")
 -- The platform page keeps the game's value. Only the track goes.
-function methods:SetRenderOpacity(v) self.opacity=v end
 local overview=object("Platform")
 overview.PlatformCard,overview.CapacityShare=object("Card"),object("Share")
 local slider=object("Slider")
 overview.CapacitySlider=slider
-slider.visibility=0
-for _,name in ipairs({"TrackSize","MinIconBox","MaxIconBox"}) do slider[name]=object(name) end
+for _,name in ipairs({"TrackSize","Bar","ThumbSize","TickLayer","MinIconBox","MaxIconBox","ValueSize"}) do
+  slider[name]=object(name)
+  slider[name].visibility=0
+end
+slider.visibility,overview.CapacityShare.visibility,slider.MinIconBox.visibility=0,0,1
 local scroll=object("ScrollBox")
 scroll:add(overview)
 ops.Pages.active=scroll
-local before=built
+local built,construct=0,StaticConstructObject
 StaticConstructObject=function(...) built=built+1; return construct(...) end
 timers[2]()
 local function hidden(on)
-  local opacity=on and 0 or 1
-  return slider.visibility==(on and 3 or 0) and slider.TrackSize.opacity==opacity and
-    slider.MinIconBox.opacity==opacity and slider.MaxIconBox.opacity==opacity and overview.CapacityShare.opacity==opacity
+  local state=on and 2 or 0
+  return slider.visibility==(on and 3 or 0) and slider.TrackSize.visibility==state and slider.Bar.visibility==state and
+    slider.ThumbSize.visibility==state and overview.CapacityShare.visibility==state and
+    slider.MinIconBox.visibility==1 and slider.ValueSize.visibility==0
 end
 assert(hidden(true))
 enabled=false
@@ -251,6 +172,5 @@ timers[2]()
 assert(hidden(false),"without routing the stock slider is back")
 enabled=true
 timers[2]()
-assert(hidden(true) and built==before and #scroll.children==1,"nothing is added to the page")
-StaticConstructObject=construct
-print("Four-mode rack selector, stock Compute groups, project hand-over, refusals, untouched names, stock fallback, and model checks passed.")
+assert(hidden(true) and built==0 and #scroll.children==1,"nothing is added to the page")
+print("Systems page, stock rack and group selectors, refusals, untouched names, capacity value, and model checks passed.")

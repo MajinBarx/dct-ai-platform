@@ -7,6 +7,7 @@ extern servesCloud:proc
 extern serve:proc
 extern addOption:proc
 extern mixedText:qword
+public rackOptionsSite
 public collectSite, platformSite, projectsSite, cloudSite, optionsSite, countSite, selectedSite
 .code
 ; The two writes belong to the replaced instructions.
@@ -42,6 +43,24 @@ optionsEntry proc
     mov eax,[rsp+8+58h]
     ret
 optionsEntry endp
+; The same for the rack menu: list at [rsp+60h], selected mode in r8d, selector in rcx.
+rackOptionsEntry proc
+    push rbx
+    push rsi
+    sub rsp,40
+    mov rbx,rcx
+    mov esi,r8d
+    lea rcx,[rsp+64+60h]
+    call addOption
+    mov rcx,rbx
+    mov r8d,esi
+    add rsp,40
+    pop rsi
+    pop rbx
+    lea rdx,[rsp+8+60h]
+    mov eax,[rsp+8+6Ch]
+    ret
+rackOptionsEntry endp
 ; r12d: the mode all racks of a group share, or -1. r13: the group's counts.
 ; Not zero on return: show that mode. Zero: rax is the text for mixed modes.
 selectedEntry proc
@@ -171,6 +190,47 @@ broken:
     pop rbx
     ret
 testOptions endp
+; testRackOptions(list, selected, out)
+testRackOptions proc
+    push rbx
+    push rsi
+    push rdi
+    sub rsp,80h
+    mov rsi,r8
+    mov edi,edx
+    mov rax,[rcx]
+    mov [rsp+60h],rax
+    mov eax,[rcx+8]
+    mov [rsp+68h],eax
+    mov eax,[rcx+12]
+    mov r8d,edx
+    lea rdx,[rsp+60h]
+    mov rbx,rcx
+endif
+rackOptionsSite label byte
+    mov [rsp+34h],edi
+    mov rax, offset rackOptionsEntry
+    call rax
+    db (28 - ($ - rackOptionsSite)) dup (90h)
+ifdef ACCOUNTING_TEST
+    mov [rsp+6Ch],eax
+    cmp rcx,rbx
+    jne rackBroken
+    cmp r8d,edi
+    jne rackBroken
+    cmp [rsp+34h],edi
+    jne rackBroken
+    mov rax,[rdx]
+    mov [rsi],rax
+    mov rax,[rdx+8]
+    mov [rsi+8],rax
+rackBroken:
+    add rsp,80h
+    pop rdi
+    pop rsi
+    pop rbx
+    ret
+testRackOptions endp
 testCount proc
     push rbx
     push rdi

@@ -83,6 +83,27 @@
       "offset": 0,
       "expect": "02",
       "replace": "02"
+    },
+    {
+      "name": "Offer AI Platform in the rack's mode selector",
+      "find": "89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34",
+      "offset": 0,
+      "expect": "89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34",
+      "replace": "89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34 89 7C 24 34"
+    },
+    {
+      "name": "Accept mode 3 in the rack's mode selector",
+      "find": "02 0F 87 B0 02 00 00 C7 44 24 40 FF FF",
+      "offset": 0,
+      "expect": "02",
+      "replace": "02"
+    },
+    {
+      "name": "Keep the platform's capacity readable without Projects racks",
+      "find": "76 3B E8 94 34 FE FB 4C 89 64 24 30 48",
+      "offset": 0,
+      "expect": "76 3B",
+      "replace": "76 3B"
     }
   ]
 }

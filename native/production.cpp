@@ -80,7 +80,7 @@ extern "C" int64_t serve(int64_t requested) {
     return paid;
 }
 
-// The group selector on the Compute page. Layouts of this build: one option has 0x60 bytes.
+// The mode selectors of a rack and of a group. Layouts of this build: one option has 0x60 bytes.
 struct OptionList { char* data; int32_t count, capacity; };
 static const int OPTION = 0x60;
 static void (*fillOption)(char* option);  // name, icon and colour, through the game's own functions
@@ -105,6 +105,7 @@ extern "C" bool testProjects(const char*);
 extern "C" bool testCloud(const char*);
 extern "C" int64_t testPlatform(int64_t);
 extern "C" void testOptions(OptionList*, const void* selector, OptionList* out);
+extern "C" void testRackOptions(OptionList*, int selected, OptionList* out);
 extern "C" void testCount(const char* rack, int* group);
 extern "C" int testSelected(int selected, const int* group);
 static int mixedCalls;
@@ -119,6 +120,11 @@ static void groupSelector() {
     assert(out.count==4 && out.capacity==4 && !memcmp(out.data,three,sizeof three));
     assert(out.data[3*OPTION]==0x7a && !memcmp(out.data+3*OPTION+0x10,three+0x10,8));
     in.count=2; testOptions(&in,&in,&out); assert(out.data==three && out.count==2);
+    in={three,3,3};
+    for(int mode=0;mode<4;++mode) {
+        out={}; testRackOptions(&in,mode,&out);
+        assert(out.count==4 && out.capacity==4 && !memcmp(out.data,three,sizeof three) && out.data[3*OPTION]==0x7a);
+    }
     char r[0x710]{}; int group[0x20]{};
     for(char mode=0;mode<4;++mode) { r[0x5d2]=mode; r[0x5d3]=char(3-mode); testCount(r,group); }
     for(int i=0;i<0x20;++i) assert(group[i]==(i>=2 && i<8));  // one per stock mode, mode 3 nowhere
@@ -220,15 +226,16 @@ int main() {
 #include <bcrypt.h>
 #pragma comment(lib,"bcrypt.lib")
 extern "C" const unsigned char collectSite[25], platformSite[62], projectsSite[12], cloudSite[12],
-    optionsSite[13], countSite[53], selectedSite[15];
+    optionsSite[13], countSite[53], selectedSite[15], rackOptionsSite[28];
 extern "C" { void* (*mixedText)(void*); }
-static const unsigned char limit[1] = {PLATFORM_MODE};
+static const unsigned char limit[1] = {PLATFORM_MODE}, never[2] = {0x90, 0x90};
 // In the order of production.json.
 static const struct { const unsigned char* code; int size; size_t address; } sites[] = {
     {collectSite, 25, 0x4DA3CDA}, {platformSite, 62, 0x4DA3816},
     {projectsSite, 12, 0x4D8FED6}, {cloudSite, 12, 0x4D460BE},
     {limit, 1, 0x4FB7F2B}, {limit, 1, 0x4FB806E}, {limit, 1, 0x4FA66A7}, {limit, 1, 0x4FC427E},
     {optionsSite, 13, 0x526C03B}, {countSite, 53, 0x52A0C96}, {selectedSite, 15, 0x5271C6D}, {limit, 1, 0x52A12FE},
+    {rackOptionsSite, 28, 0x53389FA}, {limit, 1, 0x531C470}, {never, 2, 0x532A4A5},
 };
 
 static bool supported() {
@@ -283,7 +290,7 @@ ENTRY(ai_bind) {
     mixedText=game<void* (*)(void*)>(0x52DA8C0);
     fillOption=platformOption;
     supportedHost=true;
-    static char hex[(25+62+12+12+4+13+53+15+1)*3+1];
+    static char hex[(25+62+12+12+4+13+53+15+1+28+1+2)*3+1];
     char* out=hex;
     for(auto& site:sites)
         for(int i=0;i<site.size;++i) out+=snprintf(out,4,"%02X%c",site.code[i],i+1<site.size?' ':'\n');

@@ -1,5 +1,11 @@
 # AI Platform Control changelog
 
+## 0.7.3
+
+- The rack menu uses the game's own mode selector, with AI Platform as a fourth choice. The mod's four buttons are gone.
+- The capacity is no longer greyed out when no rack works on Projects, and the slider's track is really hidden.
+- Three new code changes and a new platform.dll: the line in DCTMods/dll_mods.txt has to be replaced.
+
 ## 0.7.2
 
 - Agent Ops > Compute shows the game's own group list again. Its mode selector has AI Platform as a fourth choice, and it no longer counts AI Platform racks as Cloud.

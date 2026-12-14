@@ -1,11 +1,11 @@
-# AI Platform Control 0.7.2
+# AI Platform Control 0.7.3
 
 Experimental Windows test build for DataCenter Tycoon build 27358307. Use a disposable solo save. The main functions were checked in a running solo game, see the release notes for what is still open.
 
-1. Close the game. Import PlatformProbe-v0.7.2.zip as a local mod in DCT Launcher. It shares the PlatformProbe ID with AI Token Diagnostics and replaces it. Keep the diagnostics ZIP to switch back.
+1. Close the game. Import PlatformProbe-v0.7.3.zip as a local mod in DCT Launcher. It shares the PlatformProbe ID with AI Token Diagnostics and replaces it. Keep the diagnostics ZIP to switch back.
 2. Enable the mod and approve code changes for PlatformProbe in the launcher. Restart the game. ModKit 0.5.2 or later and its UE4SS runtime must already be installed. Approve platform.dll as well: copy its line from UE4SS.log to DCTMods/dll_mods.txt and restart. Restart after a ModKit data reload.
 3. Open Company > Systems > AI Platform. Choose a trained model. All tokens of an assigned rack go to the platform. Select a rack under Racks or a group under Groups to assign it. Select an assigned entry again to release it. A mixed group releases its assigned members first.
-4. Select Projects, Mining, Cloud or AI Platform in the rack Mode slot or in Agent Ops > Compute beside a group. The rack Group selector still controls membership. A rack with a running project finishes it first and shows "Switching..." until then. Pick a stock mode to cancel. A mixed group shows "Mixed". The page under Company > Systems only assigns idle racks.
+4. Select Projects, Mining, Cloud or AI Platform in the rack Mode slot or in Agent Ops > Compute beside a group. The rack Group selector still controls membership. A rack with a running project finishes it before it switches. Pick a stock mode to cancel. A mixed group shows "Mixed". The page under Company > Systems only assigns idle racks.
 
    AI Platform is rack mode 3. The game defines modes 0 to 2, and the mod raises that limit. The original controls are used when routing is unavailable.
 5. Found the platform and generate customer demand in the game. The mod replaces the native platform's company-token payment with the live output of the platform racks on the host. Even with no assigned racks the platform cannot draw on the company balance while these changes are active. Nothing is stored: unused output is lost.
