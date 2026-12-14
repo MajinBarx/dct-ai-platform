@@ -1,10 +1,10 @@
 # Use AI Platform Control
 
-**English** · [Deutsch](de/player-guide.md) · [Français](fr/player-guide.md) · [Español](es/player-guide.md)
+**English** · [Deutsch](de/player-guide.md) · [Français](fr/player-guide.md) · [Español](es/player-guide.md) · [简体中文](zh-CN/player-guide.md) · [日本語](ja/player-guide.md) · [한국어](ko/player-guide.md)
 
-Use a disposable solo save. The current experimental Windows gameplay build targets DataCenter Tycoon build **27358307** and DCT ModKit **0.5.2 or newer** with UE4SS.
+Use a disposable solo save. The published 0.3.0 Windows ZIP targets DataCenter Tycoon build **27358307** and DCT ModKit **0.5.2 or newer** with UE4SS. Use [ModKit 0.5.3](https://github.com/MajinBarx/DCTModKit/releases/tag/v0.5.3) for testing. Builds from current main require 0.5.3.
 
-1. Back up your saves and close the game. Import the newest `PlatformProbe-v<version>.zip` from [GitHub Releases](https://github.com/jcodog/dct-ai-platform/releases) into DCT Launcher. This replaces AI Token Diagnostics. The DLL is already bundled.
+1. Back up your saves and close the game. Find AI Platform Control under **Get mods** in DCT Launcher, or import the newest `PlatformProbe-v<version>.zip` from [GitHub Releases](https://github.com/jcodog/dct-ai-platform/releases) into DCT Launcher. This replaces AI Token Diagnostics. The DLL is already bundled.
 2. Enable the mod and approve its code changes in the launcher. Then approve the DLL: copy the line `PlatformProbe@...` from UE4SS.log, or from the `.sha256` file of the release, into `DCTMods/dll_mods.txt`. Create that file if it does not exist. The line is only valid for this exact DLL, so a later version may need a new one. Restart the game. Open Company > Systems > AI Platform. The platform runs on your best own model. Use the arrows in the Model tile to pick another one. The model you pick in the Model Lab is for new projects.
 3. Assign an idle rack or group there, or use **AI Platform** in the rack **Mode** or **Agent Ops > Compute** selector. The rack **Group** control still handles membership. A rack finishes its running project before it switches. Pick a stock mode to cancel or release an assignment.
 4. Run the platform with customer demand. Compare **From racks**, **Used** and **Unused** on the AI Platform page. The log message `Verified live rack mode, token routing and platform payment instructions` is a readiness check, not proof of correct accounting on your save.

@@ -1,6 +1,6 @@
 # AI Platform as a fourth rack mode
 
-Since 0.4.0 AI Platform is a real rack mode with the value 3. This page records how the game (Steam build 27358307, EXE SHA-256 `950cd3bc…8140`) handles it. The mode itself was confirmed in the game with a [lab test](../lab/README.md#fourthmodetest) on 2026-12-14. A first in-game test of 0.4.0 on 2026-12-14 confirmed the menus, the token credits and the mode after a reload.
+Since the upstream 0.3.0 release, AI Platform is a real rack mode with the value 3. This page records how the game (Steam build 27358307, EXE SHA-256 `950cd3bc…8140`) handles it. The mode itself was confirmed in the game with a [lab test](../lab/README.md#fourthmodetest) on 2026-12-14. A first in-game test of a fork development build on 2026-12-14 confirmed the menus, the token credits and the mode after a reload.
 
 ## Results of the lab test
 
@@ -9,7 +9,7 @@ Since 0.4.0 AI Platform is a real rack mode with the value 3. This page records 
 | Rack accepts mode 3 and keeps running | Yes, output stayed at 128.80 tokens/s |
 | Company stops earning from it | Yes, +391/s in Projects, +256/s in mode 3 with three racks of 128.80/s each |
 | Mode survives saving and loading | Yes, with the patches active |
-| Rack menu | Stays usable, but the Mode field is empty |
+| Rack menu | The original lab build left the Mode field empty. The released implementation adds AI Platform to the stock selector |
 | Same save without the mod | Loads and saves normally, the rack is a Projects rack again |
 
 The rack stores its mode as one byte: Projects 0, Mining 1, Cloud 2. The mod uses 3 for AI Platform. All addresses below are relative to the image base.
@@ -53,7 +53,7 @@ The group list on the Compute page (`DCTComputePageWidget`) needs four more:
 | `0x5271C6D` | A group whose racks are in none of the three stock modes shows AI Platform instead of "Mixed" |
 | `0x52A12FE` | Choosing an option accepts 3 |
 
-Three more concern the rack menu (`DCTRackServiceWidget`) and the platform page:
+The remaining changes cover the rack selector, platform capacity and serving model:
 
 | Address | Change |
 | --- | --- |
@@ -61,10 +61,12 @@ Three more concern the rack menu (`DCTRackServiceWidget`) and the platform page:
 | `0x531C470` | Choosing an option accepts 3 |
 | `0x532A4A5` | Without output from Projects racks the game greys out the capacity with "No rack online". It no longer does |
 
+| Model selection | The last change lets the platform use a player-selected model. See [the design notes](design.md) |
+
 The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All sixteen belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes.
 
 ## Still unknown
 
-- Game screens: at least the compute counters (`0x52A08F0`) count mode 3 as Cloud, and the Mode field in the rack menu is empty. Not every screen was read.
+- Game screens: the contributor reported incorrect summary counts in Agent Ops > Compute and a CLOUD label on rack monitors. The stock selectors are implemented, but screenshots from the published build are still needed.
 - Multiplayer: whether the value 3 reaches clients correctly was not checked.
 - Every address depends on the game build and must be checked again after an update.

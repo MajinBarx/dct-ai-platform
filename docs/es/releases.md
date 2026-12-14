@@ -1,7 +1,9 @@
-# Mantener y empaquetar AI Platform Control
+# Compilación y publicación
 
-[English](../releases.md) · [Deutsch](../de/releases.md) · [Français](../fr/releases.md) · **Español**
+[English](../releases.md) · [Deutsch](../de/releases.md) · [Français](../fr/releases.md) · **Español** · [简体中文](../zh-CN/releases.md) · [日本語](../ja/releases.md) · [한국어](../ko/releases.md)
 
-Usa un entorno de compilación Windows con Visual Studio 2022 C++ Build Tools. Desde la raíz del repositorio, ejecuta `py -B tools/pack.py --gameplay --test-release-mode` para generar un ZIP de jugabilidad. Si Steam usa una biblioteca en otra ubicación, configura `DCT_ROOT` con la carpeta del juego. El empaquetador comprueba el ejecutable fijado y ejecuta las pruebas nativas de contabilidad. La DLL rechaza los ejecutables no compatibles. Sin `--gameplay`, el empaquetador local produce la antigua variante de diagnóstico.
+La versión publicada 0.3.0 requiere la compilación **27358307** del juego y DCT ModKit **0.5.2 o posterior**. Recomendamos **0.5.3** para las pruebas. La rama de desarrollo requiere **0.5.3**. Haz una copia de seguridad y empieza en una partida individual de prueba.
 
-Los pushes a `main` que no omitan CI y las ejecuciones manuales del flujo pueden publicar el ZIP de Windows como versión preliminar experimental. Mantén el formato `PlatformProbe-v<version>` para la etiqueta y el ZIP, y usa la misma versión en el manifiesto empaquetado. Usa `[skip ci]` si el commit solo cambia documentación y no debe generar otra versión. No publiques una versión estable hasta completar las [comprobaciones](roadmap.md) y la revisión de moderación.
+La compilación se hace en Windows. Una etiqueta `PlatformProbe-v<version>` publica un ZIP experimental y su suma SHA-256; un push a main no publica nada. La guía de mantenimiento en inglés recoge los comandos y las comprobaciones.
+
+[English · Maintainer guide](../releases.md)

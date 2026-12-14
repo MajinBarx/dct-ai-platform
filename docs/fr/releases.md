@@ -1,7 +1,9 @@
-# Maintenir et empaqueter AI Platform Control
+# Compilation et publication
 
-[English](../releases.md) · [Deutsch](../de/releases.md) · **Français** · [Español](../es/releases.md)
+[English](../releases.md) · [Deutsch](../de/releases.md) · **Français** · [Español](../es/releases.md) · [简体中文](../zh-CN/releases.md) · [日本語](../ja/releases.md) · [한국어](../ko/releases.md)
 
-Utilise un environnement de compilation Windows avec Visual Studio 2022 C++ Build Tools. À la racine du dépôt, exécute `py -B tools/pack.py --gameplay --test-release-mode` pour produire le ZIP de gameplay. Si la bibliothèque Steam n'est pas à son emplacement par défaut, fais pointer `DCT_ROOT` sur le dossier du jeu. L'outil vérifie l'exécutable attendu et lance les tests natifs de comptabilisation. La DLL refuse les exécutables non pris en charge. Sans `--gameplay`, l'outil local construit l'ancienne variante de diagnostic.
+La version publiée 0.3.0 demande le build **27358307** du jeu et DCT ModKit **0.5.2 ou ultérieur**. Nous recommandons **0.5.3** pour les essais. La branche de développement exige **0.5.3**. Fais une sauvegarde de secours et commence sur une partie solo de test.
 
-Un push sur `main` sans désactivation de la CI ou une exécution manuelle du workflow peut publier le ZIP de gameplay Windows en préversion expérimentale. Respecte le format `PlatformProbe-v<version>` pour le tag et le ZIP, et la même version dans le manifeste inclus. Utilise `[skip ci]` pour une modification limitée à la documentation qui ne doit pas produire de nouvelle version. Ne publie pas de version stable avant la fin des [vérifications](roadmap.md) et de la revue par la modération.
+La compilation se fait sous Windows. Un tag `PlatformProbe-v<version>` publie un ZIP expérimental et sa somme SHA-256 ; un push sur main ne publie rien. Le guide anglais de maintenance contient les commandes et contrôles.
+
+[English · Maintainer guide](../releases.md)
