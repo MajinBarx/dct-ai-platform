@@ -258,18 +258,26 @@ page.render=render
 page.generation=function() return version end
 panel.start(page)
 local function groups()
-  local seen,ids={},{}
+  local byId,ids={},{}
   for _,r in ipairs(racks()) do
-    if current(r) and assign.available(r) then
+    if current(r) then
       local id=r.RackGroup
-      if type(id)=="number" and id>0 and not seen[id] then
-        seen[id]=true
-        ids[#ids+1]=id
+      if type(id)=="number" and id>0 then
+        if not byId[id] then
+          byId[id]={}
+          ids[#ids+1]=id
+        end
+        table.insert(byId[id],r)
       end
     end
   end
   table.sort(ids)
-  return ids
+  return ids,byId
+end
+local function routingShare()
+  local existing=members()
+  if existing[1] then share=assign.read(existing[1]) end
+  return share
 end
 local function platformControl(change)
   local list,active=models()
@@ -285,4 +293,5 @@ local function platformControl(change)
   local reserve,spent=bridge.read()
   return name,share,("%.0f reserved   /   %.0f spent"):format(reserve,spent)
 end
-require("rack_menu")(hud,current,run,toggle,members,assign,bridge,groups,platformControl)
+local modes=require("modes")(assign,current,player,groups,routingShare)
+require("rack_menu")(hud,current,run,modes,bridge,groups,platformControl)

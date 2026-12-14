@@ -1,5 +1,6 @@
--- Mount only in layout panels. A selector's immediate parent may be an overlay.
-return function(hud,current,run,toggle,members,assign,bridge,groups,platform)
+-- Each mode selector occupies the original layout slot. Keep group membership separate.
+return function(hud,current,run,modes,bridge,groups,platform)
+  local assign=require("assign")
   local function try(fn)
     local ok,v=pcall(fn)
     if ok then return v end
@@ -43,14 +44,14 @@ return function(hud,current,run,toggle,members,assign,bridge,groups,platform)
     end
   end
   local function locate(page,kind)
-    if kind=="rack" then return parent(page.ModeSelector) or parent(page.WorkSection),"rack" end
+    if kind=="rack" then return page.ModeSelector,"rack" end
     -- Some console pages are wrapped in a scroll box or a size box.
     local queue={page}
     for i=1,64 do
       local w=queue[i]
       if not w then break end
       if valid(w) then
-        if valid(w.GroupBox) then return parent(w.GroupBox) or parent(w.ModeBar),"compute" end
+        if valid(w.GroupBox) then return w.GroupBox,"compute" end
         if valid(w.CapacitySection) and valid(w.PlatformCard) then return parent(w.CapacitySection),"platform" end
         if valid(w.PlatformFacts) then return parent(w.PlatformFacts),"platform" end
         for j=0,math.min(63,(try(function() return w:GetChildrenCount() end) or 0)-1) do
@@ -58,6 +59,62 @@ return function(hud,current,run,toggle,members,assign,bridge,groups,platform)
         end
       end
     end
+  end
+  local function place(anchor,line)
+    local host=anchor:GetParent()
+    assert(valid(host),"Missing mode layout")
+    local function is(name) return host:IsA(StaticFindObject("/Script/UMG."..name)) end
+    local slot=anchor.Slot
+    if is("ContentWidget") then
+      host:SetContent(line)
+      return host
+    end
+    if is("CanvasPanel") then
+      local s=host:AddChildToCanvas(line)
+      s:SetLayout(slot.LayoutData)
+      s:SetAutoSize(slot.bAutoSize)
+      s:SetZOrder(slot.ZOrder)
+    elseif is("Overlay") or is("VerticalBox") or is("HorizontalBox") then
+      local function layout(w)
+        local t=w.Slot
+        if not valid(t) then return {} end
+        local p=t.Padding
+        return {pad={Left=p.Left,Right=p.Right,Top=p.Top,Bottom=p.Bottom},
+          size=try(function() return {SizeRule=t.Size.SizeRule,Value=t.Size.Value} end),
+          h=t.HorizontalAlignment,v=t.VerticalAlignment}
+      end
+      local function add(w,l)
+        local t=host:AddChild(w)
+        if valid(t) and l.pad then
+          t:SetPadding(l.pad)
+          if l.size then t:SetSize(l.size) end
+          t:SetHorizontalAlignment(l.h)
+          t:SetVerticalAlignment(l.v)
+        end
+      end
+      local after={}
+      if not is("Overlay") then
+        for i=host:GetChildIndex(anchor)+1,host:GetChildrenCount()-1 do
+          local child=host:GetChildAt(i)
+          if valid(child) then table.insert(after,{child,layout(child)}) end
+        end
+      end
+      add(line,layout(anchor))
+      for _,item in ipairs(after) do host:RemoveChild(item[1]); add(item[1],item[2]) end
+    else
+      error("Unsupported mode layout: "..host:GetFullName())
+    end
+  end
+  local function show(v,on)
+    local visible=on and 0 or 1
+    if valid(v.content) then
+      local w=on and v.line or v.anchor
+      if valid(w) and not same(v.content:GetContent(),w) then v.content:SetContent(w) end
+    elseif valid(v.anchor) then
+      local state=on and 1 or v.original
+      if v.anchor:GetVisibility()~=state then v.anchor:SetVisibility(state) end
+    end
+    if valid(v.line) and v.line:GetVisibility()~=visible then v.line:SetVisibility(visible) end
   end
   local function mount(page,owner,kind)
     local host,mode=locate(page,kind)
@@ -70,25 +127,42 @@ return function(hud,current,run,toggle,members,assign,bridge,groups,platform)
     local function new(name)
       return StaticConstructObject(StaticFindObject("/Script/UMG."..name),owner.WidgetTree)
     end
-    local line=new("HorizontalBox")
+    local line=new(mode=="platform" and "HorizontalBox" or "VerticalBox")
     view.line=line
-    local function button(weight)
+    local function button(row,weight)
       local box,text=new("Border"),new("TextBlock")
       if valid(font) then text.Font.FontObject=font; text.Font.TypefaceFontName=FName("SemiBold") end
-      text.Font.Size=13
+      text.Font.Size=mode=="rack" and 11 or 13
+      try(function() text:SetJustification(2) end)
       text:SetVisibility(3)
       text:SetAutoWrapText(true)
       box:SetContent(text)
-      box:SetPadding({Left=10,Top=6,Right=10,Bottom=6})
-      local slot=line:AddChildToHorizontalBox(box)
+      box:SetPadding({Left=3,Top=8,Right=3,Bottom=8})
+      local slot=row:AddChildToHorizontalBox(box)
       slot:SetSize({SizeRule=1,Value=weight})
-      slot:SetPadding({Left=0,Right=5,Top=0,Bottom=0})
-      table.insert(view.buttons,{box=box,text=text})
+      slot:SetPadding({Left=0,Right=2,Top=0,Bottom=0})
+      local b={box=box,text=text}
+      table.insert(view.buttons,b)
+      return b
     end
-    button(1)
-    button(1)
-    if mode=="platform" then button(1) end
-    host:AddChildToVerticalBox(line):SetPadding({Left=0,Right=0,Top=6,Bottom=4})
+    if mode=="platform" then
+      for i=1,3 do button(line,1) end
+      host:AddChildToVerticalBox(line):SetPadding({Left=0,Right=0,Top=6,Bottom=4})
+    else
+      view.rows={}
+      function view.addRow()
+        local row={line=new("HorizontalBox"),choices={}}
+        if mode=="compute" then row.caption=button(row.line,1.35) end
+        for i=1,4 do row.choices[i]=button(row.line,i==4 and 1.35 or 1) end
+        line:AddChildToVerticalBox(row.line):SetPadding({Left=0,Right=0,Top=2,Bottom=2})
+        table.insert(view.rows,row)
+        return row
+      end
+      view.addRow()
+      view.anchor,view.original=host,host:GetVisibility()
+      line:SetVisibility(1)
+      view.content=place(host,line)
+    end
     DCT.log("Mounted AI Platform controls in %s",mode)
     return view
   end
@@ -96,34 +170,36 @@ return function(hud,current,run,toggle,members,assign,bridge,groups,platform)
     if not valid(b.box) or not valid(b.text) then return end
     b.fn=fn
     if label~=b.label then b.text:SetText(FText(label)); b.label=label end
-    local style=selected and 2 or fn and 1 or 0
+    local style=selected and 2 or fn and b.box:IsHovered() and 1 or 0
     if style~=b.style then
-      b.box:SetBrushColor({R=.005,G=style==0 and .021 or .055,B=style==0 and .058 or .15,A=1})
+      b.box:SetBrushColor({R=.005,G=style==0 and .021 or style==2 and .065 or .04,B=style==0 and .058 or style==2 and .18 or .105,A=1})
       local ink=selected and {R=1,G=.56,B=.035,A=1} or {R=.7,G=.83,B=1,A=1}
       b.text:SetColorAndOpacity({SpecifiedColor=ink,ColorUseRule=0})
       b.style=style
     end
   end
   local function update()
+    if modes.pending() then modes.advance(bridge.active(),run) end
     local page,owner,kind=context()
     active=nil
     if kind~="rack" then target=nil end
     if not page then return end
     local key=page:GetAddress()
+    if not bridge.active() then
+      if cache[key] then show(cache[key],false) end
+      return
+    end
     local v=cache[key]
     if not v or not same(v.page,page) or not same(v.owner,owner) then
       v=mount(page,owner,kind)
       cache[key]=v
     end
     if not valid(v.line) then return end
-    local enabled=bridge.active()
-    local visibility=enabled and 0 or 1
-    if v.line:GetVisibility()~=visibility then v.line:SetVisibility(visibility) end
-    if not enabled then return end
     active=v
+    if v.mode~="compute" then show(v,true) end
     local now=os.time()
-    if v.nextUpdate and now<v.nextUpdate and same(v.rack or page,target or page) then return end
-    v.nextUpdate,v.rack=now+2,target
+    if v.mode=="platform" and v.nextUpdate and now<v.nextUpdate then return end
+    v.nextUpdate=now+2
     local b=v.buttons
     if v.mode=="platform" then
       local model,share,stats=platform()
@@ -132,31 +208,42 @@ return function(hud,current,run,toggle,members,assign,bridge,groups,platform)
       paint(b[3],stats,false)
       return
     end
-    local id
-    if v.mode=="rack" then
-      local rack=target
-      local pct=assign.read(rack)
-      id=rack.RackGroup
-      local can=pct or assign.available(rack) and assign.eligible(rack)
-      paint(b[1],pct and ("AI Platform   "..pct.."%   /   Release") or can and "Assign to AI Platform" or "AI Platform unavailable",
-        pct~=nil,can and function() assert(same(target,rack),"Rack changed"); return toggle({rack}) end)
-    else
-      local ids=groups()
-      local index=1
-      for i,n in ipairs(ids) do if n==v.id then index=i end end
-      id=ids[index]
-      paint(b[1],id and (assign.group(id).."    /    Next group") or "No rack groups",false,
-        id and function() v.id=ids[index%#ids+1] end)
+    local function bind(row,list,rack,id)
+      if row.line:GetVisibility()~=0 then row.line:SetVisibility(0) end
+      local selected=modes.selected(list)
+      local changed=row.id~=id or rack and not same(row.rack,rack)
+      row.id,row.rack=id,rack
+      if row.caption then
+        paint(row.caption,assign.group(id).."  ("..#list..")",false)
+      end
+      for i,choice in ipairs(row.choices) do
+        local value=i-1
+        local label=i==4 and selected==4 and "Switching..." or modes.names[i]
+        if changed or not choice.fn then
+          choice.fn=function()
+            assert(not rack or same(target,rack),"Rack changed")
+            return modes.choose(rack,id,value)
+          end
+        end
+        paint(choice,label,selected==value or i==4 and selected==4,choice.fn)
+      end
     end
-    if not id or id==0 then paint(b[2],"Select a group first",false); return end
-    local list=members(id)
-    local count=0
-    for _,r in ipairs(list) do if assign.read(r) then count=count+1 end end
-    local label=assign.group(id)..(count>0 and "   /   Release AI" or "   /   AI Platform")
-    paint(b[2],label,count>0,#list>0 and function() return toggle(members(id)) end)
+    if v.mode=="rack" then
+      bind(v.rows[1],{target},target)
+      return
+    end
+    local ids,byId=groups()
+    show(v,#ids>0)
+    for i,id in ipairs(ids) do bind(v.rows[i] or v.addRow(),byId[id],nil,id) end
+    for i=#ids+1,#v.rows do
+      local row=v.rows[i]
+      if valid(row.line) and row.line:GetVisibility()~=1 then row.line:SetVisibility(1) end
+      for _,choice in ipairs(row.choices) do choice.fn=nil end
+    end
   end
   local function refresh()
     local ok,err=pcall(update)
+    if not ok and active then pcall(show,active,false); active=nil end
     if not ok and not warnings[tostring(err)] then
       warnings[tostring(err)]=true
       DCT.warn("AI Platform controls: %s",tostring(err))

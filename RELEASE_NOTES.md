@@ -1,7 +1,7 @@
-AI Platform Control checks both live routing patches and adds group controls to Agent Ops Compute.
+AI Platform joins Projects, Mining and Cloud in the rack and Agent Ops Compute mode selectors.
 
-Experimental Windows build for DCT 27358307. Approve code changes and restart. Look for “Verified live rack split and platform payment instructions” in UE4SS.log before testing on a disposable solo save.
+Experimental build for DataCenter Tycoon 27358307. Use a disposable solo save. Approve code changes and restart. Check UE4SS.log for “Verified live rack split and platform payment instructions”.
 
-Rack controls use their own row. The Company page separates reserve spending from the stock serving rate. Release old zero-output assignments individually. Install CDU Check 0.4.5 if using both mods.
+The fourth mode is managed by the mod. The game still stores a pinned idle Projects rack. Select a stock mode to leave AI Platform. Keep the rack label intact until you release the assignment.
 
-In-game, multiplayer and moderator verification are pending.
+In-game layout, routing, multiplayer and moderator verification are pending.

@@ -35,12 +35,30 @@ for i=1,3 do
   function r:GetAddress() return i end
   racks[i]=r
 end
+local commands={}
+local function switch(r,mode)
+  assert(mode>=0 and mode<=2)
+  r.PendingRackMode=mode
+end
+function pc:ServerSetRackMode(r,mode)
+  table.insert(commands,{"rack",r,mode})
+  switch(r,mode)
+end
+function pc:ServerSetRackGroupMode(id,mode)
+  table.insert(commands,{"group",id,mode})
+  for _,r in ipairs(racks) do if r.RackGroup==id then switch(r,mode) end end
+end
+local function complete()
+  for _,r in ipairs(racks) do r.RackMode=r.PendingRackMode end
+  timers[2]()
+end
 DCT.find_all=function() return racks end
 DCT.on_spawn=function() end
 DCT.hook=function(name,fn) hooks[name]=fn end
 DCT.key=function(_,fn) clicks[#clicks+1]=fn end
 DCT.warn=function(fmt,err) if not tostring(err):find("Clear active") then error(err) end end
-package.loaded.bridge={active=function() return true end,read=function() return 500,100 end}
+local enabled=true
+package.loaded.bridge={active=function() return enabled end,read=function() return 500,100 end}
 dofile(dir.."/main.lua")
 events.game_ready(state)
 local function tick()
@@ -110,11 +128,27 @@ inService=true
 hooks["/Script/AITycoon.DCTHUD:OpenRackService"](nil,{get=function() return racks[1] end})
 timers[2]()
 local overlay=service.ModeSelector.parent
-local row=overlay.parent.children[2]
-assert(#overlay.children==1 and #row.children==2)
-press(row.children[1])
+local row=overlay.children[2].children[1].children
+assert(service.ModeSelector.visibility==1 and #overlay.children==2 and #row==4)
+assert(#service.GroupSelector.parent.children==1)
+for i,label in ipairs({"Projects","Mining","Cloud","AI Platform"}) do assert(row[i].content.text==label) end
+press(row[4])
 assert(A.read(racks[1])==25)
-press(row.children[2])
+press(row[4])
+assert(A.read(racks[1])==25,"selecting the active mode must be idempotent")
+local original=pc.ServerSetRackMode
+function pc:ServerSetRackMode() end
+press(row[3])
+assert(A.read(racks[1])==25,"rejected stock switch must preserve AI")
+pc.ServerSetRackMode=original
+press(row[2])
+assert(A.read(racks[1])==nil and commands[1][1]=="rack" and commands[1][3]==1)
+complete()
+press(row[4])
+assert(A.read(racks[1])==nil and commands[2][3]==0)
+complete()
+assert(A.read(racks[1])==25)
+press(row[1])
 assert(A.read(racks[1])==nil)
 inService=false
 local ops=object("AgentConsole")
@@ -127,9 +161,27 @@ local stack=object("VerticalBox")
 stack:add(compute.GroupBox)
 ops.Pages.active=compute
 timers[2]()
-local controls=stack.children[2].children
-press(controls[1])
-press(controls[2])
+local rowsByGroup=stack.children[2].children
+assert(compute.GroupBox.visibility==1 and #rowsByGroup==2)
+local groupA,groupB=rowsByGroup[1].children,rowsByGroup[2].children
+assert(groupA[1].content.text=="Group A  (2)" and groupB[5].content.text=="AI Platform")
+press(groupA[5])
+assert(A.read(racks[1])==25 and A.read(racks[2])==25 and A.read(racks[3])==nil)
+press(groupA[4])
+assert(commands[#commands][1]=="group" and commands[#commands][2]==1 and commands[#commands][3]==2)
+complete()
+assert(A.read(racks[1])==nil and A.read(racks[2])==nil)
+press(groupA[5])
+press(groupA[2])
+complete()
+assert(A.read(racks[1])==nil,"explicit stock selection cancels pending AI")
+enabled=false
+timers[2]()
+assert(stack.children[2].visibility==1 and compute.GroupBox.visibility~=1)
+enabled=true
+timers[2]()
+assert(stack.children[2].visibility==0 and compute.GroupBox.visibility==1)
+press(groupB[5])
 assert(A.read(racks[3])==25 and A.read(racks[1])==nil)
 local platform=object("Platform")
 platform.PlatformCard=object("Card")
@@ -146,4 +198,4 @@ timers[2]()
 assert(#stack.children==4)
 racks[1].GetTokensPerSecond=function() return 0 end
 assert(not pcall(A.change,{racks[1]},50))
-print("Simulated Company, rack service, Compute groups, stock platform controls, rollback and saved label roundtrip passed.")
+print("Simulated four-mode rack and Compute selectors, rejected switch, cancellation, stock fallback, model and saved label checks passed.")

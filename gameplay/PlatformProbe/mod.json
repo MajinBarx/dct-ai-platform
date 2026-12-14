@@ -1,7 +1,7 @@
 {
   "id": "PlatformProbe",
   "name": "AI Platform Control",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "author": "JCoNet LTD",
   "description": "Route assigned racks to the platform. Requires code changes approval, game build 27358307 and a restart. Replaces AI Token Diagnostics.",
   "min_modkit": "0.3.0",
