@@ -11,7 +11,7 @@ Planned: only online, assigned racks set AI Platform’s serving capacity. Norma
 ## Before you install
 
 - The mod changes game code in memory. It lets racks use a fourth mode, sends all their tokens to the platform instead of the company, keeps Cloud from taking them, and **replaces the platform's payment from company tokens** with the live output of its racks. Output that customers do not need right now is lost; nothing is stored. While the mod is active, a platform without assigned racks gets no tokens.
-- It only works on game build **27358307**. After a game update it stays off until a new version of the mod is released.
+- It only works on game build **27393617**. After a game update it stays off until a new version of the mod is released.
 - Approve code changes in the launcher. ModKit automatically loads the DLL of an enabled mod, so only enable mods you trust. See [setup](docs/player-guide.md).
 - Without the mod, AI Platform racks are normal Projects racks again. [Release them before you remove the mod](docs/player-guide.md#remove-the-mod).
 
@@ -26,8 +26,9 @@ Planned: only online, assigned racks set AI Platform’s serving capacity. Norma
 | Per-rack routing and separate platform spending | Implemented in a build-specific DLL; automated tests passed. Real token flow, stock serving and revenue still need verification |
 | Demand beyond the racks, idle spare racks | Open. Unused output is never credited or stored, but the racks keep running, and the game still keeps no more users than the capacity allows |
 | Save and reload | The game saves the mode with each rack. The mod only saves the chosen model, in `DCTMods/_PlatformProbe_models.txt` |
-| Multiplayer and catalogue listing | The manifest is host-only. Multiplayer behaviour and approval for this gameplay build are not verified |
+| Co-op | Built in 0.3.3 for the host and guests, with simulated tests. Not tested with two players yet. [What each player can do](docs/player-guide.md#co-op) |
+| Catalogue listing | Approval for this gameplay build is not verified |
 
-The 0.3.2 Windows ZIP requires [DCT ModKit 0.5.4](https://github.com/MajinBarx/DCTModKit/releases/tag/v0.5.4) or newer. It replaces the older read-only AI Token Diagnostics build under the same `PlatformProbe` ID. [How the two builds differ](docs/player-guide.md#older-diagnostics-builds)
+The 0.3.4 Windows ZIP requires [DCT ModKit 0.5.4](https://github.com/MajinBarx/DCTModKit/releases/tag/v0.5.4) or newer. It replaces the older read-only AI Token Diagnostics build under the same `PlatformProbe` ID. [How the two builds differ](docs/player-guide.md#older-diagnostics-builds)
 
 Both projects are experimental. A published ZIP and passing automated tests do not mean that the gameplay, performance or multiplayer checks have passed. GitHub releases are separate from DCT Launcher catalogue approval.

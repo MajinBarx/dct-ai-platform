@@ -1,7 +1,7 @@
 -- Code approval, the ModKit patch group and the live check, with a simulated DLL.
 package.path="gameplay/PlatformProbe/?.lua;"..package.path
 local function hex(n,size) return (("%02X "):format(n):rep(size):gsub(" $","")) end
-local SITES={{25,0},{62,0},{12,6},{12,10},{1,2},{1,1},{1,3},{1,3},{13,0},{53,0},{15,0},{1,0},{28,0},{1,0},{2,0},{39,0}}
+local SITES={{25,0},{62,0},{12,6},{12,6},{1,2},{1,1},{1,3},{1,3},{13,9},{53,0},{15,0},{1,0},{28,0},{1,0},{2,0},{39,0},{1,3},{13,0}}
 local function bound()
   local lines={}
   for i,site in ipairs(SITES) do lines[i]=hex(i,site[1]).."\n" end
@@ -18,6 +18,7 @@ package.loaded["dctmk.util"]={join=function(a,b) return a.."/"..b end,trim=funct
   read_file=function(path) if path:find("models") then return files[path] end; return codeApproved and "Other\n PlatformProbe # yes\n" or "# PlatformProbe" end}
 local patches={mods_dir="mods",groups={}}
 local early=0
+authority=true
 function patches.sync(allow)
   early=early+1
   assert(allow("PlatformProbe") and not allow("Other"),"only this mod may be applied early")
@@ -25,7 +26,7 @@ function patches.sync(allow)
 end
 package.loaded["dctmk.patches"]=patches
 local handlers,logs,warnings={},{},{}
-DCT={mod={id="PlatformProbe",dir="mods/PlatformProbe"},has_authority=function() return true end,
+DCT={mod={id="PlatformProbe",dir="mods/PlatformProbe"},has_authority=function() return authority end,
   on=function(n,f) handlers[n]=f end,
   log=function(f,...) logs[#logs+1]=f:format(...) end,warn=function(f,...) warnings[#warnings+1]=f:format(...) end,
   dll=function(file)
@@ -95,6 +96,14 @@ b.setModel("1 5 0.5",0); b.setModel("1 7 0.25",2)
 assert(b.restoreModel("1 5 0.5")==0 and b.restoreModel("1 7 0.25")==2 and calls[#calls][2]=="2")
 b.setModel("1 5 0.5",-1)
 assert(b.restoreModel("1 5 0.5")==-1 and files["mods/_PlatformProbe_models.txt"]=="1 7 0.25\t2\n")
+-- A guest has the same code changes, but the host decides about the model.
+authority=false
+assert(b.active() and not b.host())
+assert(not pcall(b.setModel,"1 7 0.25",0) and files["mods/_PlatformProbe_models.txt"]=="1 7 0.25\t2\n")
+b.followModel(2)
+assert(calls[#calls][1]=="ai_model" and calls[#calls][2]=="2")
+authority=true
+assert(b.host())
 g.items[8].active=false
 assert(not b.active())
 os.time=realTime

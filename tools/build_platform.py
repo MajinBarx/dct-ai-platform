@@ -2,21 +2,33 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
-BUILD = "950cd3bcb7fbdc2b386cb50520d1d5ceff7217d7c99193322eac738c45de8140"
+BUILD = "e03439e47add15c23a7c669fc22015b0c386bb529ee0ed950af2705296719101"
 
 
 # The hosted runner has no Steam install. Pin the exact patch manifest
 # verified locally against BUILD. The DLL checks the host hash at runtime.
-SITES = "6ff50b1287f71806727f31a6b7551030fc41b1ccdf9533847944e7fde4294283"
+SITES = "7f401ae8db7e3efb0bb8eedcbc021c73dd7e3c771f521f7bad92beef5e66da95"
+
+
+def verify_lua_sites(root, items):
+    """bridge.lua checks the loaded patch group against its own table. It must match."""
+    text = (root / "gameplay/PlatformProbe/bridge.lua").read_text(encoding="utf-8")
+    table = re.search(r"^local SITES=\{(.*)\}$", text, re.M)
+    sites = [(int(s), int(o)) for s, o in re.findall(r"\{(\d+),(\d+)\}", table.group(1))] if table else []
+    wanted = [(len(bytes.fromhex(i["expect"])), i["offset"]) for i in items]
+    if sites != wanted:
+        raise ValueError(f"SITES in bridge.lua {sites} differ from production.json {wanted}")
 
 
 def verify_sites(native):
     data = (native / "production.json").read_bytes()
+    verify_lua_sites(native.parent, json.loads(data)["patches"])
     if hashlib.sha256(data).hexdigest() != SITES:
         raise ValueError("Production manifest differs from the verified build")
     if os.environ.get("GITHUB_ACTIONS") == "true" and not os.environ.get("DCT_ROOT"):
@@ -25,9 +37,9 @@ def verify_sites(native):
     exe, = (folder / "AITycoon/Binaries/Win64").glob("*.exe")
     game = exe.read_bytes()
     if hashlib.sha256(game).hexdigest() != BUILD:
-        raise ValueError("Only game build 27358307 is supported")
+        raise ValueError("Only game build 27393617 is supported")
     items = json.loads(data)["patches"]
-    for item, size in zip(items, (25, 62, 12, 12, 1, 1, 1, 1, 13, 53, 15, 1, 28, 1, 2, 39), strict=True):
+    for item, size in zip(items, (25, 62, 12, 12, 1, 1, 1, 1, 13, 53, 15, 1, 28, 1, 2, 39, 1, 13), strict=True):
         found, expected = bytes.fromhex(item["find"]), bytes.fromhex(item["expect"])
         if (len(expected) != size or game.count(found) != 1 or item["replace"] != item["expect"] or
                 found[item["offset"]:item["offset"] + size] != expected):

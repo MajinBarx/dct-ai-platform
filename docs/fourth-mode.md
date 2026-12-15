@@ -12,7 +12,7 @@ Since the upstream 0.3.0 release, AI Platform is a real rack mode with the value
 | Rack menu | The original lab build left the Mode field empty. The released implementation adds AI Platform to the stock selector |
 | Same save without the mod | Loads and saves normally, the rack is a Projects rack again |
 
-The rack stores its mode as one byte: Projects 0, Mining 1, Cloud 2. The mod uses 3 for AI Platform. All addresses below are relative to the image base.
+The rack stores its mode as one byte: Projects 0, Mining 1, Cloud 2. The mod uses 3 for AI Platform. All addresses below are relative to the image base. The patch sites under "What the mod changes" are those of game build 27393617. The other addresses were read in build 27358307 and have moved since.
 
 ## What the game does with a fourth value
 
@@ -38,34 +38,36 @@ Rack names cannot carry mod data. On load the game removes characters such as `[
 
 | Address | Change |
 | --- | --- |
-| `0x4FC427E`, `0x4FA66A7`, `0x4FB7F2B`, `0x4FB806E` | Highest accepted mode is 3 instead of 2: setter, request check, loading the mode, loading the pending mode |
-| `0x4DA3CDA` | The production tick tells `platform.dll` the elapsed time, then lists the Projects racks as before |
-| `0x4D8FED6` | That list looks at every rack once. `platform.dll` credits mode 3 racks here, only during the production tick. The list itself stays the same |
-| `0x4D460BE` | Cloud's rack list skips racks in mode 3 or switching to it |
-| `0x4DA3816` | The platform pays from the output of its racks in the same tick. The game calls this right after the production tick's rack list |
+| `0x4FE186E`, `0x4FC32F7`, `0x4FD509B`, `0x4FD51DE` | Highest accepted mode is 3 instead of 2: setter, request check, loading the mode, loading the pending mode |
+| `0x4DAA46A` | The production tick tells `platform.dll` the elapsed time, then lists the Projects racks as before |
+| `0x4D95EC6` | That list looks at every rack once. `platform.dll` credits mode 3 racks here, only during the production tick. The list itself stays the same |
+| `0x4D58E27` | Cloud's rack list skips racks in mode 3 or switching to it. Since build 27393617 the check sits in its own function, which the automatic rack selection calls |
+| `0x4DA9FA6` | The platform pays from the output of its racks in the same tick. The game calls this right after the production tick's rack list |
 
-The group list on the Compute page (`DCTComputePageWidget`) needs four more:
+The group list on the Compute page (`DCTComputePageWidget`) needs five more:
 
 | Address | Change |
 | --- | --- |
-| `0x526C03B` | The selector of a group row gets a fourth option |
-| `0x52A0C96` | The counts per group clamp the mode to 2, so AI Platform counted as Cloud. Mode 3 is now left out |
-| `0x5271C6D` | A group whose racks are in none of the three stock modes shows AI Platform instead of "Mixed" |
-| `0x52A12FE` | Choosing an option accepts 3 |
+| `0x528CBEB` | The selector of a group row gets a fourth option |
+| `0x52B9326` | The counts per group clamp the mode to 2, so AI Platform counted as Cloud. Mode 3 is now left out |
+| `0x5291BCD` | A group whose racks are in none of the three stock modes shows AI Platform instead of "Mixed" |
+| `0x52B998E` | Choosing an option accepts 3 |
+| `0x4D37D1F` | The host accepts 3 for a whole group. Build 27393617 added this check; without it the group switched nothing and the selector jumped back |
 
 The remaining changes cover the rack selector, platform capacity and serving model:
 
 | Address | Change |
 | --- | --- |
-| `0x53389FA` | The rack's mode selector gets a fourth option |
-| `0x531C470` | Choosing an option accepts 3 |
-| `0x532A4A5` | Without output from Projects racks the game greys out the capacity with "No rack online". It no longer does |
+| `0x5355E5A` | The rack's mode selector gets a fourth option |
+| `0x5338BF0` | Choosing an option accepts 3 |
+| `0x53461D5` | Without output from Projects racks the game greys out the capacity with "No rack online". It no longer does |
+| `0x532DF98` | The screen on top of a running platform rack says "AI PLATFORM" with the platform icon, not "CLOUD" |
 | Model selection | The last change lets the platform use a player-selected model. See [the design notes](design.md) |
 
-The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All sixteen belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes.
+The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All eighteen belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes.
 
 ## Still unknown
 
-- Game screens: the contributor reported incorrect summary counts in Agent Ops > Compute and a CLOUD label on rack monitors. The stock selectors are implemented, but screenshots from the published build are still needed.
-- Multiplayer: whether the value 3 reaches clients correctly was not checked.
+- Game screens: the contributor reported incorrect summary counts in Agent Ops > Compute and a CLOUD label on rack monitors. The rack monitor label is fixed in 0.3.4. The stock selectors are implemented, but screenshots from the published build are still needed.
+- Co-op: the rack sends its mode to guests as a number with as many bits as the list of modes needs. Cloud is 2 and already needs two bits, and 3 fits as well. This is read from the code and not tested with two players.
 - Every address depends on the game build and must be checked again after an update.

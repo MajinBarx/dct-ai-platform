@@ -8,10 +8,12 @@ local function same(a,b)
   return valid(a) and valid(b) and (a==b or a:GetAddress()==b:GetAddress())
 end
 local function localHud(helpers)
+  -- The host of a co-op session has a controller for every player.
+  local function own(pc) return valid(pc) and get(function() return pc:IsLocalController() end) end
   local pc=helpers and get(helpers.GetPlayerController)
-  if not valid(pc) then
+  if not own(pc) then
     pc=DCT.player()
-    if not valid(pc) or not get(function() return pc:IsLocalController() end) then return end
+    if not own(pc) then return end
   end
   local hud=get(function() return pc:GetHUD() end)
   if not valid(hud) then hud=get(function() return pc.MyHUD end) end
