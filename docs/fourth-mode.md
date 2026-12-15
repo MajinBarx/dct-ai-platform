@@ -61,12 +61,13 @@ The remaining changes cover the rack selector, platform capacity and serving mod
 | `0x5355E5A` | The rack's mode selector gets a fourth option |
 | `0x5338BF0` | Choosing an option accepts 3 |
 | `0x53461D5` | Without output from Projects racks the game greys out the capacity with "No rack online". It no longer does |
+| `0x532DF98` | The screen on top of a running platform rack says "AI PLATFORM" with the platform icon, not "CLOUD" |
 | Model selection | The last change lets the platform use a player-selected model. See [the design notes](design.md) |
 
-The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All seventeen belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes.
+The changes must be active before a save loads, so the mod applies them as soon as ModKit has loaded all mods. All eighteen belong together: ModKit applies all or none, and they stay inert until `platform.dll` has checked the game build. The Lua side uses the game's own request to change modes.
 
 ## Still unknown
 
-- Game screens: the contributor reported incorrect summary counts in Agent Ops > Compute and a CLOUD label on rack monitors. The stock selectors are implemented, but screenshots from the published build are still needed.
+- Game screens: the contributor reported incorrect summary counts in Agent Ops > Compute and a CLOUD label on rack monitors. The rack monitor label is fixed in 0.3.4. The stock selectors are implemented, but screenshots from the published build are still needed.
 - Co-op: the rack sends its mode to guests as a number with as many bits as the list of modes needs. Cloud is 2 and already needs two bits, and 3 fits as well. This is read from the code and not tested with two players.
 - Every address depends on the game build and must be checked again after an update.

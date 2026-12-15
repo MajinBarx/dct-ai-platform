@@ -8,7 +8,10 @@ extern serve:proc
 extern addOption:proc
 extern chooseModel:proc
 extern mixedText:qword
+extern fillBadge:proc
+extern screenStock:qword, screenExit:qword
 public rackOptionsSite
+public screenSite
 public collectSite, platformSite, projectsSite, cloudSite, optionsSite, countSite, selectedSite, modelSite
 .code
 ; The two writes belong to the replaced instructions.
@@ -299,5 +302,63 @@ ifdef ACCOUNTING_TEST
     pop rdi
     ret
 testModel endp
+endif
+
+; The rack screen, right after it knows the rack is neither Projects nor Mining:
+;     cmp byte ptr [rbx+548h],4 / jne screenStock
+; A running platform rack gets its label from platform.dll and leaves with al=1,
+; like the game after its own label. rbx is the rack, rdi the label.
+screenEntry proc
+    cmp byte ptr [rbx+548h],4
+    jne stockBranch
+    cmp byte ptr [rbx+5D2h],3
+    jne done
+    sub rsp,40
+    mov rcx,rdi
+    call fillBadge
+    add rsp,40
+    mov al,1
+    mov rcx,screenExit
+    mov [rsp],rcx
+    ret
+stockBranch:
+    mov rcx,screenStock
+    mov [rsp],rcx
+done:
+    ret
+screenEntry endp
+
+ifdef ACCOUNTING_TEST
+; testScreen(rack, label): 0 falls through, 1 took the game's branch, 2 left with a label
+testScreen proc
+    push rbx
+    push rdi
+    sub rsp,40
+    mov rbx,rcx
+    mov rdi,rdx
+    lea rax,screenStockTest
+    mov screenStock,rax
+    lea rax,screenExitTest
+    mov screenExit,rax
+endif
+screenSite label byte
+    mov rax, offset screenEntry
+    call rax
+    db (13 - ($ - screenSite)) dup (90h)
+ifdef ACCOUNTING_TEST
+    xor eax,eax
+    jmp screenDone
+screenStockTest:
+    mov eax,1
+    jmp screenDone
+screenExitTest:
+    movzx eax,al
+    inc eax
+screenDone:
+    add rsp,40
+    pop rdi
+    pop rbx
+    ret
+testScreen endp
 endif
 end

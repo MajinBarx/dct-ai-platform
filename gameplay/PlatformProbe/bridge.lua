@@ -8,7 +8,7 @@ local M={message="Waiting for ModKit"}
 -- add AI Platform to the game's own group selector on the Compute page, and three do the
 -- same for the rack menu and keep the capacity on the platform page readable. The last one
 -- decides which model serves the platform.
-local SITES={{25,0},{62,0},{12,6},{12,6},{1,2},{1,1},{1,3},{1,3},{13,9},{53,0},{15,0},{1,0},{28,0},{1,0},{2,0},{39,0},{1,3}}
+local SITES={{25,0},{62,0},{12,6},{12,6},{1,2},{1,1},{1,3},{1,3},{13,9},{53,0},{15,0},{1,0},{28,0},{1,0},{2,0},{39,0},{1,3},{13,0}}
 -- One DLL call takes several milliseconds, so one answer serves for two seconds.
 local KEEP=2
 local lib,prepared,group,state,confirmed

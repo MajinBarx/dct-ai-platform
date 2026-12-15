@@ -110,6 +110,13 @@ extern "C" const char* chooseModel(const char* model, const char* end) {
     return best && chosen ? chosen : best;  // without an own model there is no platform
 }
 
+// The screen on top of a rack labels every mode other than Projects and Mining as Cloud.
+// For a running platform rack the game now jumps here, and gets its own label.
+// Afterwards it leaves through screenExit, or takes its own branch to screenStock.
+static void (*fillBadgeImpl)(char* badge);
+extern "C" { void* screenStock; void* screenExit; }
+extern "C" void fillBadge(char* badge) { fillBadgeImpl(badge); }
+
 #ifdef ACCOUNTING_TEST
 #undef NDEBUG
 #include <cassert>
@@ -122,6 +129,7 @@ extern "C" void testRackOptions(OptionList*, int selected, OptionList* out);
 extern "C" void testCount(const char* rack, int* group);
 extern "C" int testSelected(int selected, const int* group);
 extern "C" const char* testModel(const char* model, const char* end);
+extern "C" int testScreen(const char* rack, char* badge);
 static int mixedCalls;
 static void* fakeMixed(void* out) { ++mixedCalls; return out; }
 extern "C" { void* (*mixedText)(void*) = fakeMixed; }
@@ -243,6 +251,14 @@ int main() {
     assert(output==42 && available==42 && company()==0);
     assert(testPlatform(0)==0 && testPlatform(-5)==0);
     assert(testPlatform(15)==15 && testPlatform(100)==27 && testPlatform(1)==0);
+
+    // Rack screen: 0 the game's Cloud or Mining label, 1 the game's other branch, 2 the platform label.
+    static char screenRack[0x600], badge[0x40];
+    fillBadgeImpl=[](char* b) { b[0]='P'; };
+    screenRack[0x548]=3; screenRack[0x5d2]=3; assert(testScreen(screenRack,badge)==1 && !badge[0]);
+    screenRack[0x548]=4;
+    for(char mode=0;mode<3;++mode) { screenRack[0x5d2]=mode; assert(testScreen(screenRack,badge)==0 && !badge[0]); }
+    screenRack[0x5d2]=3; assert(testScreen(screenRack,badge)==2 && badge[0]=='P');
 }
 #else
 #define WIN32_LEAN_AND_MEAN
@@ -251,7 +267,7 @@ int main() {
 #include <bcrypt.h>
 #pragma comment(lib,"bcrypt.lib")
 extern "C" const unsigned char collectSite[25], platformSite[62], projectsSite[12], cloudSite[12],
-    optionsSite[13], countSite[53], selectedSite[15], rackOptionsSite[28], modelSite[39];
+    optionsSite[13], countSite[53], selectedSite[15], rackOptionsSite[28], modelSite[39], screenSite[13];
 extern "C" { void* (*mixedText)(void*); }
 static const unsigned char limit[1] = {PLATFORM_MODE}, never[2] = {0x90, 0x90};
 // In the order of production.json.
@@ -262,6 +278,7 @@ static const struct { const unsigned char* code; int size; size_t address; } sit
     {optionsSite, 13, 0x528CBEB}, {countSite, 53, 0x52B9326}, {selectedSite, 15, 0x5291BCD}, {limit, 1, 0x52B998E},
     {rackOptionsSite, 28, 0x5355E5A}, {limit, 1, 0x5338BF0}, {never, 2, 0x53461D5},
     {modelSite, 39, 0x4D994BB}, {limit, 1, 0x4D37D1F},
+    {screenSite, 13, 0x532DF98},
 };
 
 static bool supported() {
@@ -303,6 +320,25 @@ static void platformOption(char* option) {
     option[0x38] = 1;     // enabled
     empty(option+0x40);   // reason when disabled
 }
+// The label of the rack screen: text 0, icon 0x10, colour 0x18. Layouts of this build.
+static void platformBadge(char* badge) {
+    auto text = game<void* (*)(char*, const wchar_t*, const wchar_t*, const wchar_t*)>(0x12FE410);
+    alignas(16) char label[16] = {};
+    text(label, L"DCTAIPlatform", L"StatusPlatform", L"AI PLATFORM");
+    game<void* (*)(char*, char*)>(0x12F60F0)(badge, label);  // takes the text, frees the old one
+    static uint64_t icon;
+    static bool looked;
+    if (!looked) {
+        uint64_t name = 0;
+        game<void* (*)(uint64_t*, const wchar_t*)>(0x1411FD0)(&name, L"Platform");
+        game<void* (*)(void*, uint64_t*, uint64_t)>(0x54284E0)(game<void* (*)()>(0x542AD90)(), &icon, name);
+        looked = true;
+    }
+    if (icon) memcpy(badge+0x10, &icon, sizeof icon);
+    else game<void* (*)(uint64_t*, int)>(0x4D5C780)(reinterpret_cast<uint64_t*>(badge+0x10), 0);
+    const float colour[] = {0.05f, 0.45f, 1, 1};
+    memcpy(badge+0x18, colour, sizeof colour);
+}
 
 // Called through DCT.dll: one text in, one text out. nullptr means refused.
 #define ENTRY(name) extern "C" __declspec(dllexport) const char* name(const char* text)
@@ -315,8 +351,11 @@ ENTRY(ai_bind) {
     listRacks=game<ListRacks>(0x4D95DE0);
     mixedText=game<void* (*)(void*)>(0x533CF80);
     fillOption=platformOption;
+    fillBadgeImpl=platformBadge;
+    screenStock=game<void*>(0x532E116);
+    screenExit=game<void*>(0x532E222);
     supportedHost=true;
-    static char hex[(25+62+12+12+4+13+53+15+1+28+1+2+39+1)*3+1];
+    static char hex[(25+62+12+12+4+13+53+15+1+28+1+2+39+1+13)*3+1];
     char* out=hex;
     for(auto& site:sites)
         for(int i=0;i<site.size;++i) out+=snprintf(out,4,"%02X%c",site.code[i],i+1<site.size?' ':'\n');

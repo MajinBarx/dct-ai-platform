@@ -118,6 +118,13 @@
       "offset": 3,
       "expect": "02",
       "replace": "02"
+    },
+    {
+      "name": "Label platform racks on the rack screen",
+      "find": "80 BB 48 05 00 00 04 0F 85 71 01 00 00",
+      "offset": 0,
+      "expect": "80 BB 48 05 00 00 04 0F 85 71 01 00 00",
+      "replace": "80 BB 48 05 00 00 04 0F 85 71 01 00 00"
     }
   ]
 }

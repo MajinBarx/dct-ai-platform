@@ -13,7 +13,7 @@ BUILD = "e03439e47add15c23a7c669fc22015b0c386bb529ee0ed950af2705296719101"
 
 # The hosted runner has no Steam install. Pin the exact patch manifest
 # verified locally against BUILD. The DLL checks the host hash at runtime.
-SITES = "1d37ed4a49bba6e09ec1b541d8d2e53341efc1aff6294838e6c69aaefa24cfa5"
+SITES = "7f401ae8db7e3efb0bb8eedcbc021c73dd7e3c771f521f7bad92beef5e66da95"
 
 
 def verify_lua_sites(root, items):
@@ -39,7 +39,7 @@ def verify_sites(native):
     if hashlib.sha256(game).hexdigest() != BUILD:
         raise ValueError("Only game build 27393617 is supported")
     items = json.loads(data)["patches"]
-    for item, size in zip(items, (25, 62, 12, 12, 1, 1, 1, 1, 13, 53, 15, 1, 28, 1, 2, 39, 1), strict=True):
+    for item, size in zip(items, (25, 62, 12, 12, 1, 1, 1, 1, 13, 53, 15, 1, 28, 1, 2, 39, 1, 13), strict=True):
         found, expected = bytes.fromhex(item["find"]), bytes.fromhex(item["expect"])
         if (len(expected) != size or game.count(found) != 1 or item["replace"] != item["expect"] or
                 found[item["offset"]:item["offset"] + size] != expected):
