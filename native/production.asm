@@ -1,4 +1,4 @@
-; Win64, DCT build 27358307 only. Every site replaces a stock call, so shadow
+; Win64, DCT build 27393617 only. Every site replaces a stock call, so shadow
 ; space and stack alignment are already in place.
 ; ModKit matches the original instructions and owns apply and rollback.
 extern collect:proc

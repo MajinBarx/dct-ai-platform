@@ -7,12 +7,12 @@ import shutil
 import subprocess
 import tempfile
 
-BUILD = "950cd3bcb7fbdc2b386cb50520d1d5ceff7217d7c99193322eac738c45de8140"
+BUILD = "e03439e47add15c23a7c669fc22015b0c386bb529ee0ed950af2705296719101"
 
 
 # The hosted runner has no Steam install. Pin the exact patch manifest
 # verified locally against BUILD. The DLL checks the host hash at runtime.
-SITES = "6ff50b1287f71806727f31a6b7551030fc41b1ccdf9533847944e7fde4294283"
+SITES = "8ba57201ccd155284ea46b2762b3a86c064543e4251b8c7f97dd74a29da536b8"
 
 
 def verify_sites(native):
@@ -25,7 +25,7 @@ def verify_sites(native):
     exe, = (folder / "AITycoon/Binaries/Win64").glob("*.exe")
     game = exe.read_bytes()
     if hashlib.sha256(game).hexdigest() != BUILD:
-        raise ValueError("Only game build 27358307 is supported")
+        raise ValueError("Only game build 27393617 is supported")
     items = json.loads(data)["patches"]
     for item, size in zip(items, (25, 62, 12, 12, 1, 1, 1, 1, 13, 53, 15, 1, 28, 1, 2, 39), strict=True):
         found, expected = bytes.fromhex(item["find"]), bytes.fromhex(item["expect"])

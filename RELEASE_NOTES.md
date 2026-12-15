@@ -1,6 +1,6 @@
-AI Platform Control 0.3.3 adds co-op for the host and guests. It has only been checked with simulated players, not with two PCs.
+AI Platform Control 0.3.4 runs on the game update of 15 December 2026 (build 27393617) and adds co-op for the host and guests. Neither is tested in the game yet; co-op has only been checked with simulated players.
 
-Experimental build for DataCenter Tycoon 27358307. Use a disposable save. Needs DCT ModKit 0.5.4 or newer.
+Experimental build for DataCenter Tycoon 27393617. Use a disposable save. Needs DCT ModKit 0.5.4 or newer.
 
 - Co-op: every player needs this version, ModKit 0.5.4 and the approval for code changes. Guests can assign and release racks, the host picks the model.
 - Racks switch between Projects, Mining, Cloud and AI Platform. A running project is finished first.

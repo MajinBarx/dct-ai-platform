@@ -1,5 +1,12 @@
 # AI Platform Control changelog
 
+## 0.3.4
+
+- Requires game build 27393617. The game update of 15 December 2026 moved the code the mod changes, so 0.3.3 stayed off.
+- The sixteen code changes and `platform.dll` now point to the new build. What they do is unchanged.
+- In the new build Cloud checks each rack in a function of its own. The mod changes that check, so Cloud still leaves platform racks alone.
+- Not tested in the game yet.
+
 ## 0.3.3
 
 - First co-op version. Not tested with two players yet. Every player needs the mod, the same version and the approval for code changes.

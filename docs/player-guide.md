@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](de/player-guide.md) · [Français](fr/player-guide.md) · [Español](es/player-guide.md) · [简体中文](zh-CN/player-guide.md) · [日本語](ja/player-guide.md) · [한국어](ko/player-guide.md)
 
-Use a disposable save. The 0.3.3 Windows ZIP targets DataCenter Tycoon build **27358307** and requires [DCT ModKit 0.5.4](https://github.com/MajinBarx/DCTModKit/releases/tag/v0.5.4) or newer with UE4SS.
+Use a disposable save. The 0.3.4 Windows ZIP targets DataCenter Tycoon build **27393617** and requires [DCT ModKit 0.5.4](https://github.com/MajinBarx/DCTModKit/releases/tag/v0.5.4) or newer with UE4SS.
 
 1. Back up your saves and close the game. Find AI Platform Control under **Get mods** in DCT Launcher, or import the newest `PlatformProbe-v<version>.zip` from [GitHub Releases](https://github.com/jcodog/dct-ai-platform/releases) into DCT Launcher. This replaces AI Token Diagnostics. The DLL is already bundled.
 2. Enable the mod and approve its code changes in the launcher. ModKit loads the bundled DLL automatically for an enabled mod. Only enable mods you trust. Restart the game. Open Company > Systems > AI Platform. The platform runs on your best own model. Use the arrows in the Model tile to pick another one. The model you pick in the Model Lab is for new projects.
@@ -34,7 +34,7 @@ If the mod is already gone, or off after a game update, the racks work as normal
 
 ## Limits
 
-- Only game build 27358307. On any other build the DLL refuses to start and the game code stays unchanged.
+- Only game build 27393617. On any other build the DLL refuses to start and the game code stays unchanged.
 - Co-op has only been checked with simulated players. See [Co-op](#co-op).
 - Ctrl+F7 in ModKit turns the code changes off until the next restart. Until then, AI Platform racks produce for nobody.
 - Some game screens know only three modes. The totals at the top of Agent Ops > Compute show AI Platform racks as stalled or idle. A group with AI Platform and other racks shows "Mixed".

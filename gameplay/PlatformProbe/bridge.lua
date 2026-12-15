@@ -38,7 +38,7 @@ local function prepare()
     return
   end
   local answer,failure=lib.call("ai_bind")
-  assert(answer,failure or "Unsupported executable. Requires DCT build 27358307.")
+  assert(answer,failure or "Unsupported executable. Requires DCT build 27393617.")
   local replacements={}
   for line in answer:gmatch("[^\n]+") do replacements[#replacements+1]=line end
   assert(#replacements==#SITES,"Unexpected platform.dll answer")
@@ -68,7 +68,7 @@ local function bind()
   call("ai_reset")
   for i,bytes in ipairs(prepared) do target.items[i].replace=bytes end
   group=target
-  DCT.log("platform.dll bound for build 27358307")
+  DCT.log("platform.dll bound for build 27393617")
   M.message="Waiting for a save to load"
   -- ModKit applies patches at the first map load it sees. A save opened right after the
   -- start is read before that, and its platform racks would turn into Projects racks.
