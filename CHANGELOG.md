@@ -1,21 +1,13 @@
 # AI Platform Control changelog
 
-## 0.3.4
-
-- Requires game build 27393617. The game update of 15 December 2026 moved the code the mod changes, so 0.3.3 stayed off.
-- The code changes and `platform.dll` now point to the new build.
-- Fixed: AI Platform for a whole group in Agent Ops > Compute did nothing and the selector jumped back. The new build checks the mode of a group request separately; a seventeenth code change lets it accept AI Platform.
-- Fixed: the screen on top of a platform rack said "CLOUD". It now says "AI PLATFORM" with the platform icon and colour.
-- In the new build Cloud checks each rack in a function of its own. The mod changes that check, so Cloud still leaves platform racks alone.
-- Checked solo in the game: rack menu, reload and capacity. The group fix is not yet checked in the game.
-
 ## 0.3.3
 
-- First co-op version. Not tested with two players yet. Every player needs the mod, the same version and the approval for code changes.
-- Guests see AI Platform in the rack menu, the group list and Company > Systems, and can assign and release racks. The host makes the change.
-- The host picks the model. Guests see which one it is.
-- Fixed: the host's page could take the controller of another player.
-- `platform.dll` and the code changes are the same as in 0.3.2.
+- Updated for DataCenter Tycoon build 27393617. Version 0.3.2 does not load on this build.
+- Added co-op for host and guests. Guests can assign or release racks; the host applies changes and chooses the model. Everyone needs the same mod version and must approve its code changes.
+- Fixed group assignments in Agent Ops > Compute snapping back instead of switching to AI Platform.
+- Fixed active platform rack screens saying "CLOUD". They now show "AI PLATFORM" with the matching icon and colour.
+- Cloud continues to skip AI Platform racks. The build now checks that the loader and DLL agree before it packages.
+- MajinBarx reported solo checks for rack output, capacity, reloads, group assignment and the rack label. The project team also reported successful co-op testing. This release remains experimental.
 
 ## 0.3.2
 

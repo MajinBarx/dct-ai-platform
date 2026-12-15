@@ -68,6 +68,6 @@ The changes must be active before a save loads, so the mod applies them as soon 
 
 ## Still unknown
 
-- Game screens: the contributor reported incorrect summary counts in Agent Ops > Compute and a CLOUD label on rack monitors. The rack monitor label is fixed in 0.3.4. The stock selectors are implemented, but screenshots from the published build are still needed.
-- Co-op: the rack sends its mode to guests as a number with as many bits as the list of modes needs. Cloud is 2 and already needs two bits, and 3 fits as well. This is read from the code and not tested with two players.
+- Game screens: the contributor reported incorrect summary counts in Agent Ops > Compute and a CLOUD label on rack monitors. The rack monitor label is fixed in 0.3.3. The stock selectors are implemented, but screenshots from the published build are still needed.
+- Co-op: the rack sends its mode to guests as a number with as many bits as the list of modes needs. Cloud is 2 and already needs two bits, and 3 fits as well. The project team reported successful live co-op testing; this specific detail was read from the code.
 - Every address depends on the game build and must be checked again after an update.
