@@ -1,6 +1,6 @@
 # AI Platform Control
 
-[English](../../README.md) · [Deutsch](../de/README.md) · **Français** · [Español](../es/README.md) · [简体中文](../zh-CN/README.md) · [日本語](../ja/README.md) · [한국어](../ko/README.md)
+[English](../../README.md) · [Deutsch](../de/README.md) · **Français** · [Español](../es/README.md) · [简体中文](../zh-CN/README.md) · [日本語](../ja/README.md) · [한국어](../ko/README.md) · [Svenska](../sv/README.md) · [Suomi](../fi/README.md) · [Deutsch (Schweiz)](../de-CH/README.md) · [Afrikaans](../af/README.md)
 
 AI Platform Control est un mod expérimental de JCoNet LTD pour DataCenter Tycoon. AI Platform est un quatrième mode de baie, à côté de Projects, Mining et Cloud. Une baie affectée envoie toute sa production à la plateforme et rien à l’entreprise. Les autres baies gardent leur fonctionnement habituel. Il n’y a ni répartition en pourcentage ni réserve.
 

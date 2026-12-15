@@ -1,6 +1,6 @@
 # 로드맵과 확인 항목
 
-[English](../roadmap.md) · [Deutsch](../de/roadmap.md) · [Français](../fr/roadmap.md) · [Español](../es/roadmap.md) · [简体中文](../zh-CN/roadmap.md) · [日本語](../ja/roadmap.md) · **한국어**
+[English](../roadmap.md) · [Deutsch](../de/roadmap.md) · [Français](../fr/roadmap.md) · [Español](../es/roadmap.md) · [简体中文](../zh-CN/roadmap.md) · [日本語](../ja/roadmap.md) · **한국어** · [Svenska](../sv/roadmap.md) · [Suomi](../fi/roadmap.md) · [Deutsch (Schweiz)](../de-CH/roadmap.md) · [Afrikaans](../af/roadmap.md)
 
 공개 ZIP으로 랙과 그룹의 선택 메뉴, 할당한 랙과 일반 랙의 출력, Cloud 계약이 AI Platform 랙을 제외하는지, 저장하고 재시작한 뒤 모드와 모델이 유지되는지 확인하세요. 수요 기능이 구현되면 용량 미만·동일·초과를 테스트합니다. 대규모 저장 파일과 멀티플레이는 아직 확인되지 않았습니다.
 

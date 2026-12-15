@@ -1,6 +1,6 @@
 # 设计与现有限制
 
-[English](../design.md) · [Deutsch](../de/design.md) · [Français](../fr/design.md) · [Español](../es/design.md) · **简体中文** · [日本語](../ja/design.md) · [한국어](../ko/design.md)
+[English](../design.md) · [Deutsch](../de/design.md) · [Français](../fr/design.md) · [Español](../es/design.md) · **简体中文** · [日本語](../ja/design.md) · [한국어](../ko/design.md) · [Svenska](../sv/design.md) · [Suomi](../fi/design.md) · [Deutsch (Schweiz)](../de-CH/design.md) · [Afrikaans](../af/design.md)
 
 AI Platform Control 是 JCoNet LTD 为 DataCenter Tycoon 制作的实验性模组。AI Platform 是与 Projects、Mining、Cloud 并列的第四种机架模式。分配给平台的机架会把全部产出交给平台，不计入公司收入。其他机架照常运行。此版本没有按比例分配或代币储备。
 

@@ -1,6 +1,6 @@
 # 验收计划
 
-[English](../roadmap.md) · [Deutsch](../de/roadmap.md) · [Français](../fr/roadmap.md) · [Español](../es/roadmap.md) · **简体中文** · [日本語](../ja/roadmap.md) · [한국어](../ko/roadmap.md)
+[English](../roadmap.md) · [Deutsch](../de/roadmap.md) · [Français](../fr/roadmap.md) · [Español](../es/roadmap.md) · **简体中文** · [日本語](../ja/roadmap.md) · [한국어](../ko/roadmap.md) · [Svenska](../sv/roadmap.md) · [Suomi](../fi/roadmap.md) · [Deutsch (Schweiz)](../de-CH/roadmap.md) · [Afrikaans](../af/roadmap.md)
 
 用已发布的 ZIP 检查机架和机架组选项、已分配和未分配机架各自的产出、Cloud 合约是否避开平台机架，以及保存和重启后机架模式与模型是否保留。需求功能实现后，测试低于、等于和超过容量的情况。大型存档和多人模式尚未验证。
 

@@ -1,6 +1,6 @@
 # AI Platform Control
 
-[English](../../README.md) · [Deutsch](../de/README.md) · [Français](../fr/README.md) · [Español](../es/README.md) · [简体中文](../zh-CN/README.md) · [日本語](../ja/README.md) · **한국어**
+[English](../../README.md) · [Deutsch](../de/README.md) · [Français](../fr/README.md) · [Español](../es/README.md) · [简体中文](../zh-CN/README.md) · [日本語](../ja/README.md) · **한국어** · [Svenska](../sv/README.md) · [Suomi](../fi/README.md) · [Deutsch (Schweiz)](../de-CH/README.md) · [Afrikaans](../af/README.md)
 
 AI Platform Control은 JCoNet LTD가 만든 DataCenter Tycoon 실험용 모드입니다. AI Platform은 Projects, Mining, Cloud와 함께 선택할 수 있는 네 번째 랙 모드입니다. 할당된 랙의 출력은 전부 플랫폼으로 가며 회사에는 적립되지 않습니다. 다른 랙은 기존처럼 작동합니다. 이 버전에는 비율 분배나 토큰 비축분이 없습니다.
 

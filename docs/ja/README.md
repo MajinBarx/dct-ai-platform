@@ -1,6 +1,6 @@
 # AI Platform Control
 
-[English](../../README.md) · [Deutsch](../de/README.md) · [Français](../fr/README.md) · [Español](../es/README.md) · [简体中文](../zh-CN/README.md) · **日本語** · [한국어](../ko/README.md)
+[English](../../README.md) · [Deutsch](../de/README.md) · [Français](../fr/README.md) · [Español](../es/README.md) · [简体中文](../zh-CN/README.md) · **日本語** · [한국어](../ko/README.md) · [Svenska](../sv/README.md) · [Suomi](../fi/README.md) · [Deutsch (Schweiz)](../de-CH/README.md) · [Afrikaans](../af/README.md)
 
 AI Platform Control は、JCoNet LTD による DataCenter Tycoon の実験版 MOD です。AI Platform は Projects、Mining、Cloud に並ぶ第4のラックモードです。割り当てたラックの出力はすべてプラットフォームに送られ、会社には入りません。ほかのラックは従来どおり動きます。この版には割合による分配も、トークンの備蓄もありません。
 

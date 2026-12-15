@@ -1,6 +1,6 @@
 # Use AI Platform Control
 
-**English** · [Deutsch](de/player-guide.md) · [Français](fr/player-guide.md) · [Español](es/player-guide.md) · [简体中文](zh-CN/player-guide.md) · [日本語](ja/player-guide.md) · [한국어](ko/player-guide.md)
+**English** · [Deutsch](de/player-guide.md) · [Français](fr/player-guide.md) · [Español](es/player-guide.md) · [简体中文](zh-CN/player-guide.md) · [日本語](ja/player-guide.md) · [한국어](ko/player-guide.md) · [Svenska](sv/player-guide.md) · [Suomi](fi/player-guide.md) · [Deutsch (Schweiz)](de-CH/player-guide.md) · [Afrikaans](af/player-guide.md)
 
 Use a disposable solo save. The 0.3.2 Windows ZIP targets DataCenter Tycoon build **27358307** and requires [DCT ModKit 0.5.4](https://github.com/MajinBarx/DCTModKit/releases/tag/v0.5.4) or newer with UE4SS.
 

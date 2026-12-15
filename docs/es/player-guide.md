@@ -1,6 +1,6 @@
 # Guía de instalación
 
-[English](../player-guide.md) · [Deutsch](../de/player-guide.md) · [Français](../fr/player-guide.md) · **Español** · [简体中文](../zh-CN/player-guide.md) · [日本語](../ja/player-guide.md) · [한국어](../ko/player-guide.md)
+[English](../player-guide.md) · [Deutsch](../de/player-guide.md) · [Français](../fr/player-guide.md) · **Español** · [简体中文](../zh-CN/player-guide.md) · [日本語](../ja/player-guide.md) · [한국어](../ko/player-guide.md) · [Svenska](../sv/player-guide.md) · [Suomi](../fi/player-guide.md) · [Deutsch (Schweiz)](../de-CH/player-guide.md) · [Afrikaans](../af/player-guide.md)
 
 La versión publicada 0.3.2 requiere la compilación **27358307** del juego y DCT ModKit **0.5.4 o posterior**. Haz una copia de seguridad y empieza en una partida individual de prueba.
 
