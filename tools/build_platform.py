@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,8 +16,19 @@ BUILD = "e03439e47add15c23a7c669fc22015b0c386bb529ee0ed950af2705296719101"
 SITES = "8ba57201ccd155284ea46b2762b3a86c064543e4251b8c7f97dd74a29da536b8"
 
 
+def verify_lua_sites(root, items):
+    """bridge.lua checks the loaded patch group against its own table. It must match."""
+    text = (root / "gameplay/PlatformProbe/bridge.lua").read_text(encoding="utf-8")
+    table = re.search(r"^local SITES=\{(.*)\}$", text, re.M)
+    sites = [(int(s), int(o)) for s, o in re.findall(r"\{(\d+),(\d+)\}", table.group(1))] if table else []
+    wanted = [(len(bytes.fromhex(i["expect"])), i["offset"]) for i in items]
+    if sites != wanted:
+        raise ValueError(f"SITES in bridge.lua {sites} differ from production.json {wanted}")
+
+
 def verify_sites(native):
     data = (native / "production.json").read_bytes()
+    verify_lua_sites(native.parent, json.loads(data)["patches"])
     if hashlib.sha256(data).hexdigest() != SITES:
         raise ValueError("Production manifest differs from the verified build")
     if os.environ.get("GITHUB_ACTIONS") == "true" and not os.environ.get("DCT_ROOT"):
