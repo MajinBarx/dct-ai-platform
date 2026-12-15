@@ -1,6 +1,6 @@
 # Spielanleitung
 
-[English](../player-guide.md) · **Deutsch** · [Français](../fr/player-guide.md) · [Español](../es/player-guide.md) · [简体中文](../zh-CN/player-guide.md) · [日本語](../ja/player-guide.md) · [한국어](../ko/player-guide.md)
+[English](../player-guide.md) · **Deutsch** · [Français](../fr/player-guide.md) · [Español](../es/player-guide.md) · [简体中文](../zh-CN/player-guide.md) · [日本語](../ja/player-guide.md) · [한국어](../ko/player-guide.md) · [Svenska](../sv/player-guide.md) · [Suomi](../fi/player-guide.md) · [Deutsch (Schweiz)](../de-CH/player-guide.md) · [Afrikaans](../af/player-guide.md)
 
 Die veröffentlichte Version 0.3.2 benötigt Spiel-Build **27358307** und DCT ModKit **0.5.4 oder neuer**. Sichere deinen Spielstand und teste zuerst in einer separaten Solo-Partie.
 

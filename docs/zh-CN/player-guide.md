@@ -1,6 +1,6 @@
 # 安装与测试
 
-[English](../player-guide.md) · [Deutsch](../de/player-guide.md) · [Français](../fr/player-guide.md) · [Español](../es/player-guide.md) · **简体中文** · [日本語](../ja/player-guide.md) · [한국어](../ko/player-guide.md)
+[English](../player-guide.md) · [Deutsch](../de/player-guide.md) · [Français](../fr/player-guide.md) · [Español](../es/player-guide.md) · **简体中文** · [日本語](../ja/player-guide.md) · [한국어](../ko/player-guide.md) · [Svenska](../sv/player-guide.md) · [Suomi](../fi/player-guide.md) · [Deutsch (Schweiz)](../de-CH/player-guide.md) · [Afrikaans](../af/player-guide.md)
 
 已发布的 0.3.2 要求游戏构建 **27358307**、DCT ModKit **0.5.4 或更高版本**。先备份存档，再使用可丢弃的单人测试存档。
 

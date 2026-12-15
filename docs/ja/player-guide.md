@@ -1,6 +1,6 @@
 # インストールとテスト
 
-[English](../player-guide.md) · [Deutsch](../de/player-guide.md) · [Français](../fr/player-guide.md) · [Español](../es/player-guide.md) · [简体中文](../zh-CN/player-guide.md) · **日本語** · [한국어](../ko/player-guide.md)
+[English](../player-guide.md) · [Deutsch](../de/player-guide.md) · [Français](../fr/player-guide.md) · [Español](../es/player-guide.md) · [简体中文](../zh-CN/player-guide.md) · **日本語** · [한국어](../ko/player-guide.md) · [Svenska](../sv/player-guide.md) · [Suomi](../fi/player-guide.md) · [Deutsch (Schweiz)](../de-CH/player-guide.md) · [Afrikaans](../af/player-guide.md)
 
 公開済みの 0.3.2 はゲームのビルド **27358307** と DCT ModKit **0.5.4 以上**が必要です。セーブをバックアップし、使い捨てのソロセーブで試してください。
 

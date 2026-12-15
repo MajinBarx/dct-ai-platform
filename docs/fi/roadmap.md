@@ -1,0 +1,13 @@
+# Tiekartta ja hyväksymistestit
+
+[English](../roadmap.md) · [Deutsch](../de/roadmap.md) · [Français](../fr/roadmap.md) · [Español](../es/roadmap.md) · [简体中文](../zh-CN/roadmap.md) · [日本語](../ja/roadmap.md) · [한국어](../ko/roadmap.md) · [Svenska](../sv/roadmap.md) · **Suomi** · [Deutsch (Schweiz)](../de-CH/roadmap.md) · [Afrikaans](../af/roadmap.md)
+
+0.3.2 on kokeellinen testiversio. Kaikki määritetty tuotanto ohjataan alustalle, eikä varastoa kerry. Testaa julkaistu ZIP erillisellä tallennuksella. Simulaatio ja paketointitestit eivät todista pelin toimintaa.
+
+1. **Neljäs työkuorma.** Kokeile itsenäistä AI Platform -valintaa räkin Mode-valikossa ja Agent Ops > Compute -ryhmävalitsimessa. Kokeile sekaryhmiä, aktiivisen työn vaihtoa, peruutusta ja paluuta vakiotiloihin. Testaa myös Cloud-sopimuksilla. Katso [räkkitila (englanniksi)](../fourth-mode.md).
+2. **Täsmäytä tokenit.** Määritä yksi kahdesta työskentelevästä räkistä alustalle. Tarkista muut hyvityslähteet ja vertaa tuotantoa yrityksen saldoon sekä alustan palveluun. Alustalle osoitettu räkki ei hyvitä yritystä. Irrota se: palvelun pitäisi loppua noin sekunnissa. Kytke takaisin, toista ryhmällä ja varmista muiden räkkien tuotanto, bonukset ja hyvitykset.
+3. **Kysyntä alle kapasiteetin, sen tasolla ja sen yli.** Pidä malli samana. Varmista, että ylimääräiset räkit lepäävät mutta säilyvät määritettyinä eivätkä tuota tokeneita; nollakysynnällä kaikki lepäävät. Kun kysyntä ylittää rajan, palvelu pysyy rajassa mutta vaje näkyy ja sivu pyytää lisäämään räkkejä. Lisäys ei nollaa kysyntää eikä lainaa muilta räkeiltä. Kysynnän laskiessa ylimääräiset räkit lepäävät taas. [Ei vielä toteutettu](design.md#capacity-demand-and-idle-racks).
+4. **Tarkista mallivalinta.** Vaihda mallia Model-ruudusta. Tulojen ja muun palvelun pitäisi seurata valintaa. Uusi parempi malli otetaan käyttöön, kun valittuna on paras malli.
+5. **Tarkista tallennus.** Määritykset säilyvät latauksessa ja kartan vaihtuessa. Räkkien nimet eivät muutu.
+6. **Testaa pienet ja suuret tallennukset.** Tarkista Company > Systems > AI Platform ilman mallia, alustaa tai sopivia räkkejä. Testaa suuressa tallennuksessa sivun avaaminen, vaihtaminen, vieritys ja toistuva avaaminen yhdessä CDU Checkin kanssa. Ei loputonta latausta, toistuvia varoituksia tai piilossa skannausta. Kirjaa pelitestit erikseen.
+7. **Pidä julkaisukriteerit erillään.** Windows-versio pysyy kokeellisena, kunnes pelitestit ja moderaattorin arviointi valmistuvat. Manifesti koskee vain isäntää eikä moninpeliä ole varmennettu. Kokeellisuus ei yksin poista DLL-rajoituksia; varmista luettelointireitti ylläpitäjiltä.

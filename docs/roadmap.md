@@ -1,6 +1,6 @@
 # Roadmap and acceptance checks
 
-**English** · [Deutsch](de/roadmap.md) · [Français](fr/roadmap.md) · [Español](es/roadmap.md) · [简体中文](zh-CN/roadmap.md) · [日本語](ja/roadmap.md) · [한국어](ko/roadmap.md)
+**English** · [Deutsch](de/roadmap.md) · [Français](fr/roadmap.md) · [Español](es/roadmap.md) · [简体中文](zh-CN/roadmap.md) · [日本語](ja/roadmap.md) · [한국어](ko/roadmap.md) · [Svenska](sv/roadmap.md) · [Suomi](fi/roadmap.md) · [Deutsch (Schweiz)](de-CH/roadmap.md) · [Afrikaans](af/roadmap.md)
 
 The 0.3.4 experimental build is a test candidate. Passing simulated and packaging checks does not establish in-game behaviour. Version 0.3.4 routes all assigned output to the platform and does not keep a reserve. Check the published ZIP on a disposable save before promoting it.
 

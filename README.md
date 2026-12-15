@@ -1,6 +1,6 @@
 # AI Platform Control
 
-**English** · [Deutsch](docs/de/README.md) · [Français](docs/fr/README.md) · [Español](docs/es/README.md) · [简体中文](docs/zh-CN/README.md) · [日本語](docs/ja/README.md) · [한국어](docs/ko/README.md)
+**English** · [Deutsch](docs/de/README.md) · [Français](docs/fr/README.md) · [Español](docs/es/README.md) · [简体中文](docs/zh-CN/README.md) · [日本語](docs/ja/README.md) · [한국어](docs/ko/README.md) · [Svenska](docs/sv/README.md) · [Suomi](docs/fi/README.md) · [Deutsch (Schweiz)](docs/de-CH/README.md) · [Afrikaans](docs/af/README.md)
 
 AI Platform Control is an experimental DataCenter Tycoon gameplay mod by JCoNet LTD. The goal is to make AI Platform an independent fourth workload alongside Projects, Mining and Cloud, selectable in both the rack and group mode controls. Assign racks or groups and send all tokens of those racks to the platform. The platform should serve from that output without spending company tokens or counting the same production twice.
 
