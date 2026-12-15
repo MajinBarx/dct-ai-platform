@@ -261,7 +261,7 @@ static const struct { const unsigned char* code; int size; size_t address; } sit
     {limit, 1, 0x4FD509B}, {limit, 1, 0x4FD51DE}, {limit, 1, 0x4FC32F7}, {limit, 1, 0x4FE186E},
     {optionsSite, 13, 0x528CBEB}, {countSite, 53, 0x52B9326}, {selectedSite, 15, 0x5291BCD}, {limit, 1, 0x52B998E},
     {rackOptionsSite, 28, 0x5355E5A}, {limit, 1, 0x5338BF0}, {never, 2, 0x53461D5},
-    {modelSite, 39, 0x4D994BB},
+    {modelSite, 39, 0x4D994BB}, {limit, 1, 0x4D37D1F},
 };
 
 static bool supported() {
@@ -316,7 +316,7 @@ ENTRY(ai_bind) {
     mixedText=game<void* (*)(void*)>(0x533CF80);
     fillOption=platformOption;
     supportedHost=true;
-    static char hex[(25+62+12+12+4+13+53+15+1+28+1+2+39)*3+1];
+    static char hex[(25+62+12+12+4+13+53+15+1+28+1+2+39+1)*3+1];
     char* out=hex;
     for(auto& site:sites)
         for(int i=0;i<site.size;++i) out+=snprintf(out,4,"%02X%c",site.code[i],i+1<site.size?' ':'\n');

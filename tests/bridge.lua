@@ -1,7 +1,7 @@
 -- Code approval, the ModKit patch group and the live check, with a simulated DLL.
 package.path="gameplay/PlatformProbe/?.lua;"..package.path
 local function hex(n,size) return (("%02X "):format(n):rep(size):gsub(" $","")) end
-local SITES={{25,0},{62,0},{12,6},{12,6},{1,2},{1,1},{1,3},{1,3},{13,9},{53,0},{15,0},{1,0},{28,0},{1,0},{2,0},{39,0}}
+local SITES={{25,0},{62,0},{12,6},{12,6},{1,2},{1,1},{1,3},{1,3},{13,9},{53,0},{15,0},{1,0},{28,0},{1,0},{2,0},{39,0},{1,3}}
 local function bound()
   local lines={}
   for i,site in ipairs(SITES) do lines[i]=hex(i,site[1]).."\n" end

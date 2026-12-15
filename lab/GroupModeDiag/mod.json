@@ -1,0 +1,9 @@
+{
+  "id": "GroupModeDiag",
+  "name": "Group Mode Diagnostics",
+  "version": "0.0.1",
+  "author": "MajinBarx",
+  "description": "Lab test, not for normal play. Changes nothing. Logs group mode requests and every rack mode change to UE4SS.log, to find why groups switch back.",
+  "min_modkit": "0.5.4",
+  "multiplayer": "any"
+}
